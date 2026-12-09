@@ -1,0 +1,115 @@
+name: CI — ClairEPUB
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Vitest, MPA Build Budgets & Playwright E2E/A11y
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify single runtime dependency (fflate only)
+        run: |
+          node -e '
+            const pkg = JSON.parse(require("node:fs").readFileSync("package.json", "utf8"));
+            const deps = Object.keys(pkg.dependencies || {});
+            if (deps.length !== 1 || deps[0] !== "fflate") {
+              console.error("Expected fflate as the sole runtime dependency, got:", deps);
+              process.exit(1);
+            }
+            console.log("Runtime dependency verified:", deps);
+          '
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest + corpus)
+        run: npm test
+
+      - name: Production build (Vite MPA — 7 routes)
+        run: npm run build
+
+      - name: Verify MPA per-page (< 95 KiB / < 50 KiB gz) & total dist/ (< 160 KiB gz) budgets
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const zlib = require("node:zlib");
+            const DIST = "dist";
+            const gz = (p) => zlib.gzipSync(fs.readFileSync(p), { level: 9 }).byteLength;
+            const walk = (dir) =>
+              fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+                const full = path.join(dir, entry.name);
+                return entry.isDirectory() ? walk(full) : [full];
+              });
+
+            const pages = [
+              { route: "/", html: "index.html", limitKiB: 95 },
+              { route: "/onix-196/", html: "onix-196/index.html", limitKiB: 50 },
+              { route: "/en/onix-196/", html: "en/onix-196/index.html", limitKiB: 50 },
+              { route: "/verificateur-epub-eaa/", html: "verificateur-epub-eaa/index.html", limitKiB: 50 },
+              { route: "/en/epub-accessibility-checker/", html: "en/epub-accessibility-checker/index.html", limitKiB: 50 },
+              { route: "/legal/", html: "legal/index.html", limitKiB: 50 },
+              { route: "/en/legal/", html: "en/legal/index.html", limitKiB: 50 },
+            ];
+
+            let failed = false;
+            console.log("--- Per-page MPA gzip budgets (level 9) ---");
+            for (const p of pages) {
+              const htmlPath = path.join(DIST, p.html);
+              const content = fs.readFileSync(htmlPath, "utf8");
+              const refs = [...new Set([...content.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)].map((m) => m[1].replace(/^\/+/, "")))];
+              const pageGz = gz(htmlPath) + refs.reduce((acc, r) => acc + gz(path.join(DIST, r)), 0);
+              const kib = (pageGz / 1024).toFixed(2);
+              console.log(`${p.route.padEnd(32)} ${kib.padStart(6)} KiB gz / ${p.limitKiB} KiB (${1 + refs.length} files)`);
+              if (pageGz >= p.limitKiB * 1024) {
+                console.error(`FAIL: ${p.route} exceeds ${p.limitKiB} KiB gz (${kib} KiB)`);
+                failed = true;
+              }
+            }
+
+            console.log("--- Full dist/ inventory ---");
+            const files = walk(DIST).sort();
+            let rawTotal = 0;
+            let gzTotal = 0;
+            for (const f of files) {
+              const buf = fs.readFileSync(f);
+              const g = zlib.gzipSync(buf, { level: 9 }).byteLength;
+              rawTotal += buf.byteLength;
+              gzTotal += g;
+              console.log(`${path.relative(DIST, f).padEnd(44)} raw=${String(buf.byteLength).padStart(7)} B  gz=${String(g).padStart(6)} B`);
+            }
+            const totalLimitKiB = 160;
+            console.log(`TOTAL dist/ raw=${rawTotal} B  gz=${gzTotal} B (${(gzTotal / 1024).toFixed(2)} KiB / budget ${totalLimitKiB} KiB)`);
+            if (gzTotal >= totalLimitKiB * 1024) {
+              console.error(`FAIL: total dist/ gzipped size exceeds ${totalLimitKiB} KiB.`);
+              failed = true;
+            }
+            if (failed) process.exit(1);
+          '
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E, Accessibility (@axe-core), Sobriety & MPA suites
+        run: npm run test:e2e

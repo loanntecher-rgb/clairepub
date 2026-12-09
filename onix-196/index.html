@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Générateur ONIX 196 &amp; Schema.org OPF gratuit (sans EPUB) — ClairEPUB</title>
+    <meta
+      name="description"
+      content="Générez gratuitement vos codes ONIX 3.0/3.1 Codelist 196, risques Codelist 143, balises Schema.org content.opf et fiche W3C Display Guide 2.1 sans charger d’EPUB. 100 % local."
+    />
+    <meta name="theme-color" content="#165B45" />
+    <link rel="canonical" href="https://clairepub.com/onix-196/" />
+    <link rel="alternate" hreflang="fr" href="https://clairepub.com/onix-196/" />
+    <link rel="alternate" hreflang="en" href="https://clairepub.com/en/onix-196/" />
+    <link rel="alternate" hreflang="x-default" href="https://clairepub.com/en/onix-196/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <a id="skip-link" href="#main-content" class="skip-link">Aller au contenu principal</a>
+    <div id="app-shell">
+      <header id="site-header" class="app-header">
+        <div class="header-inner">
+          <a href="/" class="brand-link"><span class="brand-name">ClairEPUB</span></a>
+          <nav class="site-nav" aria-label="Navigation principale">
+            <a class="nav-link" href="/">Atelier EPUB</a>
+            <a class="nav-link" href="/onix-196/" aria-current="page">Générateur ONIX 196</a>
+            <a class="nav-link" href="/verificateur-epub-eaa/">Guide EAA 22 règles</a>
+            <a class="nav-link" href="/legal/">Légal &amp; Rétractation</a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-main" tabindex="-1">
+        <div class="stack">
+          <section class="article-hero" aria-labelledby="page-title">
+            <h1 id="page-title">Générateur ONIX 196, balises OPF &amp; Fiche libraire (sans EPUB)</h1>
+            <p class="article-lead">
+              Composez instantanément vos métadonnées d’accessibilité <strong>ONIX 3.0 / 3.1 Codelist 196</strong>
+              (<code>ProductFormFeatureType 09</code>), risques sensoriels <strong>Codelist 143</strong>
+              (<code>Type 12</code>), balises <strong>Schema.org</strong> pour <code>content.opf</code> et aperçu
+              <strong>W3C Display Guide 2.1</strong> — gratuitement, 100 % dans votre navigateur, sans aucun fichier à téléverser.
+            </p>
+          </section>
+
+          <div id="onix-app">
+            <noscript>
+              <div class="callout callout-info">
+                <p>
+                  Activez JavaScript pour utiliser le générateur interactif ONIX 196 en direct (100 % local,
+                  0 octet envoyé). Le tableau de référence ci-dessous reste consultable sans JavaScript.
+                </p>
+              </div>
+            </noscript>
+          </div>
+
+          <section class="card stack-sm prose-section" aria-labelledby="ref-table-h">
+            <h2 id="ref-table-h">Codes ONIX Codelist 196 essentiels pour l’Acte européen sur l’accessibilité (EAA)</h2>
+            <p class="small muted">
+              Correspondance officielle W3C / EDItEUR entre les balises <code>content.opf</code> et vos flux distributeurs
+              (Dilicom, Électre, ONIX 3.0/3.1).
+            </p>
+            <div class="table-scroll">
+              <table class="rules-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Code 196</th>
+                    <th scope="col">Signification ONIX 3.0 / 3.1</th>
+                    <th scope="col">Équivalent Schema.org / OPF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>00</code></td><td>Résumé d’accessibilité en langage clair</td><td><code>schema:accessibilitySummary</code></td></tr>
+                  <tr><td><code>04</code></td><td>Spécification EPUB Accessibility 1.1</td><td><code>dcterms:conformsTo</code> (1.1)</td></tr>
+                  <tr><td><code>10</code></td><td>Aucune fonction d’accessibilité bloquée (TTS autorisé)</td><td><code>schema:accessibilityFeature=unlocked</code></td></tr>
+                  <tr><td><code>11</code> / <code>29</code></td><td>Table des matières et navigation par titres</td><td><code>tableOfContents</code> / <code>structuralNavigation</code></td></tr>
+                  <tr><td><code>13</code></td><td>Ordre de lecture logique unique</td><td><code>readingOrder</code></td></tr>
+                  <tr><td><code>14</code> / <code>15</code></td><td>Textes alternatifs courts et descriptions longues</td><td><code>alternativeText</code> / <code>longDescription</code></td></tr>
+                  <tr><td><code>19</code> / <code>41</code></td><td>Pagination imprimée équivalente et liste de pages</td><td><code>printPageNumbers</code> / <code>pageNavigation</code></td></tr>
+                  <tr><td><code>30</code> / <code>32</code></td><td>Rôles DPUB-ARIA et repères structurels (landmarks)</td><td><code>ARIA</code> / <code>landmarks</code></td></tr>
+                  <tr><td><code>36</code></td><td>Apparence du texte modifiable (reflowable)</td><td><code>displayTransformability</code></td></tr>
+                  <tr><td><code>52</code></td><td>Tout le contenu non décoratif lisible sans la vue</td><td><code>schema:accessModeSufficient=textual</code></td></tr>
+                  <tr><td><code>75</code> / <code>76</code> / <code>77</code></td><td>Dérogations EAA (micro-entreprise, charge disproportionnée, modification fondamentale)</td><td><code>a11y:exemption</code></td></tr>
+                  <tr><td><code>81</code> + <code>85</code></td><td>WCAG v2.1 niveau AA</td><td><code>dcterms:conformsTo</code> (WCAG 2.1 AA)</td></tr>
+                  <tr><td><code>90</code> / <code>94</code></td><td>Nom de l’évaluateur et URL du rapport</td><td><code>a11y:certifiedBy</code> / <code>a11y:certifierReport</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="faq-onix-h">
+            <h2 id="faq-onix-h">Questions fréquentes — ONIX 196 &amp; distributeurs</h2>
+            <dl class="faq-list">
+              <div class="faq-item">
+                <dt>Pourquoi déclarer à la fois les balises OPF et les codes ONIX 196 ?</dt>
+                <dd>
+                  Les librairies en ligne et plateformes (Dilicom, Électre, agrégateurs) affichent les informations
+                  d’accessibilité avant achat grâce au flux ONIX 196, tandis que les applications de lecture (Thorium,
+                  liseuses) lisent les métadonnées Schema.org embarquées dans <code>content.opf</code>. Les deux doivent rester cohérentes.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>Comment les risques sensoriels sont-ils encodés en ONIX ?</dt>
+                <dd>
+                  Ils utilisent la <strong>Codelist 143</strong> via <code>&lt;ProductFormFeatureType&gt;12&lt;/ProductFormFeatureType&gt;</code>
+                  (par exemple <code>00</code> pour aucun risque connu, <code>13</code>/<code>15</code>/<code>17</code> en cas de flash,
+                  son ou mouvement). ClairEPUB les génère automatiquement dans le même extrait XML et CSV.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>Mes métadonnées sont-elles envoyées sur un serveur ?</dt>
+                <dd>
+                  Non. Tout le calcul s’exécute localement dans votre navigateur (0 octet envoyé, 0 cookie, 0 compte).
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="cta-band" aria-labelledby="cta-onix-h">
+            <div>
+              <h2 id="cta-onix-h">Besoin d’injecter ces métadonnées directement dans un EPUB 3 ?</h2>
+              <p class="small muted">
+                Ouvrez l’atelier local ClairEPUB pour auditer vos 22 règles EAA, corriger vos chapitres avec diff avant/après
+                et rédiger vos textes alternatifs sans quitter votre ordinateur.
+              </p>
+            </div>
+            <div class="row-wrap">
+              <a class="btn btn-primary" href="/" data-sync-locale="true" data-testid="cta-open-workbench">Ouvrir l’atelier EPUB gratuit</a>
+              <a class="btn" href="/verificateur-epub-eaa/">Consulter les 22 règles EAA</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer" class="app-footer">
+        <div class="footer-inner">
+          <nav class="footer-nav" aria-label="Liens du site">
+            <a class="footer-link" href="/">Atelier EPUB</a>
+            <a class="footer-link" href="/onix-196/" aria-current="page">Générateur ONIX 196</a>
+            <a class="footer-link" href="/verificateur-epub-eaa/">Guide EAA 22 règles</a>
+            <a class="footer-link" href="/legal/">Mentions légales, CGV &amp; Rétractation</a>
+          </nav>
+          <p class="footer-meta">ClairEPUB · 100 % local · 0 octet envoyé · 0 cookie · 0 IA générative</p>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/pages/onix-standalone.ts"></script>
+  </body>
+</html>

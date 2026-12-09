@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free ONIX 196 &amp; EPUB Schema.org OPF Generator (No Upload) — ClairEPUB</title>
+    <meta
+      name="description"
+      content="Generate ONIX 3.0/3.1 Codelist 196 accessibility codes, Codelist 143 hazards, Schema.org content.opf tags, and a live W3C Display Guide 2.1 card without uploading an EPUB. 100% client-side."
+    />
+    <meta name="theme-color" content="#165B45" />
+    <link rel="canonical" href="https://clairepub.com/en/onix-196/" />
+    <link rel="alternate" hreflang="fr" href="https://clairepub.com/onix-196/" />
+    <link rel="alternate" hreflang="en" href="https://clairepub.com/en/onix-196/" />
+    <link rel="alternate" hreflang="x-default" href="https://clairepub.com/en/onix-196/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <a id="skip-link" href="#main-content" class="skip-link">Skip to main content</a>
+    <div id="app-shell">
+      <header id="site-header" class="app-header">
+        <div class="header-inner">
+          <a href="/" class="brand-link"><span class="brand-name">ClairEPUB</span></a>
+          <nav class="site-nav" aria-label="Primary navigation">
+            <a class="nav-link" href="/">EPUB Workbench</a>
+            <a class="nav-link" href="/en/onix-196/" aria-current="page">ONIX 196 Generator</a>
+            <a class="nav-link" href="/en/epub-accessibility-checker/">EAA 22-Rule Guide</a>
+            <a class="nav-link" href="/en/legal/">Legal &amp; Withdrawal</a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-main" tabindex="-1">
+        <div class="stack">
+          <section class="article-hero" aria-labelledby="page-title">
+            <h1 id="page-title">Standalone ONIX 196, OPF Metadata &amp; Bookstore Card Generator</h1>
+            <p class="article-lead">
+              Build compliant <strong>ONIX 3.0 / 3.1 Codelist 196</strong> (<code>ProductFormFeatureType 09</code>),
+              sensory hazard <strong>Codelist 143</strong> (<code>Type 12</code>), <strong>Schema.org</strong>
+              <code>content.opf</code> tags, and a live <strong>W3C Display Guide 2.1</strong> preview right away —
+              no EPUB file required, 100% local in your browser.
+            </p>
+          </section>
+
+          <div id="onix-app">
+            <noscript>
+              <div class="callout callout-info">
+                <p>
+                  Enable JavaScript to use the interactive ONIX 196 generator (100% client-side, 0 bytes uploaded).
+                  The reference crosswalk table below remains readable without JavaScript.
+                </p>
+              </div>
+            </noscript>
+          </div>
+
+          <section class="card stack-sm prose-section" aria-labelledby="ref-table-h">
+            <h2 id="ref-table-h">Core ONIX Codelist 196 Codes for European Accessibility Act (EAA) Feeds</h2>
+            <p class="small muted">
+              Official W3C / EDItEUR crosswalk mapping EPUB <code>content.opf</code> discovery metadata to retailer and
+              distributor ONIX 3.0/3.1 feeds.
+            </p>
+            <div class="table-scroll">
+              <table class="rules-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Code 196</th>
+                    <th scope="col">ONIX 3.0 / 3.1 Meaning</th>
+                    <th scope="col">Schema.org / OPF Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>00</code></td><td>Plain-language accessibility summary</td><td><code>schema:accessibilitySummary</code></td></tr>
+                  <tr><td><code>04</code></td><td>EPUB Accessibility Specification 1.1</td><td><code>dcterms:conformsTo</code> (1.1)</td></tr>
+                  <tr><td><code>10</code></td><td>No reading system accessibility options disabled</td><td><code>schema:accessibilityFeature=unlocked</code></td></tr>
+                  <tr><td><code>11</code> / <code>29</code></td><td>Table of contents &amp; structural heading navigation</td><td><code>tableOfContents</code> / <code>structuralNavigation</code></td></tr>
+                  <tr><td><code>13</code></td><td>Single logical reading order</td><td><code>readingOrder</code></td></tr>
+                  <tr><td><code>14</code> / <code>15</code></td><td>Short alternative text &amp; extended descriptions</td><td><code>alternativeText</code> / <code>longDescription</code></td></tr>
+                  <tr><td><code>19</code> / <code>41</code></td><td>Print-equivalent page numbering &amp; page list</td><td><code>printPageNumbers</code> / <code>pageNavigation</code></td></tr>
+                  <tr><td><code>30</code> / <code>32</code></td><td>DPUB-ARIA roles &amp; landmark navigation</td><td><code>ARIA</code> / <code>landmarks</code></td></tr>
+                  <tr><td><code>36</code></td><td>All textual content display can be modified</td><td><code>displayTransformability</code></td></tr>
+                  <tr><td><code>52</code></td><td>All non-decorative content readable without sight</td><td><code>schema:accessModeSufficient=textual</code></td></tr>
+                  <tr><td><code>75</code> / <code>76</code> / <code>77</code></td><td>EAA exemptions (microenterprise, disproportionate burden, fundamental alteration)</td><td><code>a11y:exemption</code></td></tr>
+                  <tr><td><code>81</code> + <code>85</code></td><td>WCAG v2.1 Level AA</td><td><code>dcterms:conformsTo</code> (WCAG 2.1 AA)</td></tr>
+                  <tr><td><code>90</code> / <code>94</code></td><td>Certifier / evaluator name and report URL</td><td><code>a11y:certifiedBy</code> / <code>a11y:certifierReport</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="faq-onix-h">
+            <h2 id="faq-onix-h">Frequently Asked Questions — ONIX 196 &amp; E-Book Retail</h2>
+            <dl class="faq-list">
+              <div class="faq-item">
+                <dt>Why do publishers need both OPF Schema.org tags and ONIX 196?</dt>
+                <dd>
+                  Bookstores and aggregators display accessibility details before purchase from ONIX Codelist 196 feeds,
+                  while reading apps (Thorium Reader, e-readers) inspect the embedded <code>content.opf</code> metadata.
+                  Keeping both synchronized avoids retailer rejection and misleading bookstore labels.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>How are sensory hazards represented in ONIX?</dt>
+                <dd>
+                  Sensory hazards use <strong>ONIX Codelist 143</strong> via
+                  <code>&lt;ProductFormFeatureType&gt;12&lt;/ProductFormFeatureType&gt;</code> (e.g. <code>00</code> for
+                  no known hazards, or <code>13</code>/<code>15</code>/<code>17</code> for flashing, sound, or motion).
+                  ClairEPUB emits both List 196 and List 143 in the XML snippet and UTF-8 BOM CSV export.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>Is any book metadata sent to a server?</dt>
+                <dd>
+                  Never. Every crosswalk calculation runs locally inside your browser (0 bytes uploaded, 0 cookies, no account).
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="cta-band" aria-labelledby="cta-onix-h">
+            <div>
+              <h2 id="cta-onix-h">Need to audit and inject metadata directly into an EPUB 3 file?</h2>
+              <p class="small muted">
+                Launch the local ClairEPUB workbench to run 22 deterministic EAA rules, preview line-by-line mechanical
+                fixes, and manage image alt-text via author CSV without uploading manuscripts.
+              </p>
+            </div>
+            <div class="row-wrap">
+              <a class="btn btn-primary" href="/" data-sync-locale="true" data-testid="cta-open-workbench">Open Free EPUB Workbench</a>
+              <a class="btn" href="/en/epub-accessibility-checker/">Read the 22-Rule EAA Guide</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer" class="app-footer">
+        <div class="footer-inner">
+          <nav class="footer-nav" aria-label="Site links">
+            <a class="footer-link" href="/">EPUB Workbench</a>
+            <a class="footer-link" href="/en/onix-196/" aria-current="page">ONIX 196 Generator</a>
+            <a class="footer-link" href="/en/epub-accessibility-checker/">EAA 22-Rule Guide</a>
+            <a class="footer-link" href="/en/legal/">Legal Notice, Terms &amp; Withdrawal</a>
+          </nav>
+          <p class="footer-meta">ClairEPUB · 100% local · 0 bytes uploaded · 0 cookies · 0 generative AI</p>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/pages/onix-standalone.ts"></script>
+  </body>
+</html>

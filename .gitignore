@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+
+# Test & coverage artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+
+# Cloudflare Wrangler local state
+.wrangler/
+
+# Environment & secrets (NEVER commit private Ed25519 keys or secrets)
+.env
+.env.*
+*.pem
+*.key
+*.private.json
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db

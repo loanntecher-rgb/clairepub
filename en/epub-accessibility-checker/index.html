@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EPUB 3 Accessibility Checker &amp; 22-Rule EAA / WCAG 2.1 AA Guide — ClairEPUB</title>
+    <meta
+      name="description"
+      content="Complete 22-rule EPUB 3 accessibility checklist for the European Accessibility Act (EAA), W3C EPUB Accessibility 1.1, WCAG 2.1 AA, and Qualebook sobriety — plus a 100% local zero-upload workbench."
+    />
+    <meta name="theme-color" content="#165B45" />
+    <link rel="canonical" href="https://clairepub.com/en/epub-accessibility-checker/" />
+    <link rel="alternate" hreflang="fr" href="https://clairepub.com/verificateur-epub-eaa/" />
+    <link rel="alternate" hreflang="en" href="https://clairepub.com/en/epub-accessibility-checker/" />
+    <link rel="alternate" hreflang="x-default" href="https://clairepub.com/en/epub-accessibility-checker/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body data-auto-chrome="eaa">
+    <a id="skip-link" href="#main-content" class="skip-link">Skip to main content</a>
+    <div id="app-shell">
+      <header id="site-header" class="app-header">
+        <div class="header-inner">
+          <a href="/" class="brand-link"><span class="brand-name">ClairEPUB</span></a>
+          <nav class="site-nav" aria-label="Primary navigation">
+            <a class="nav-link" href="/">EPUB Workbench</a>
+            <a class="nav-link" href="/en/onix-196/">ONIX 196 Generator</a>
+            <a class="nav-link" href="/en/epub-accessibility-checker/" aria-current="page">EAA 22-Rule Guide</a>
+            <a class="nav-link" href="/en/legal/">Legal &amp; Withdrawal</a>
+          </nav>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-main" tabindex="-1">
+        <div class="stack">
+          <section class="article-hero" aria-labelledby="page-title">
+            <h1 id="page-title">EPUB 3 Accessibility Checker &amp; 22-Rule EAA / WCAG 2.1 AA Guide</h1>
+            <p class="article-lead">
+              Inspect and remediate reflowable <strong>EPUB 3</strong> titles locally against the
+              <strong>European Accessibility Act (EAA)</strong>, <strong>W3C EPUB Accessibility 1.1</strong>,
+              <strong>WCAG 2.1 AA</strong>, and <strong>Qualebook</strong> sobriety standards — with zero file uploads.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="/" data-sync-locale="true" data-testid="eaa-open-workbench">Launch Free Local Checker (0 Bytes Uploaded)</a>
+              <a class="btn" href="/en/onix-196/">Standalone ONIX 196 Generator</a>
+            </div>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="eaa-context-h">
+            <h2 id="eaa-context-h">European Accessibility Act (EAA) Scope &amp; Honest Legal Boundaries</h2>
+            <p>
+              EU Directive <strong>(EU) 2019/882</strong> took effect on <strong>28 June 2025</strong> across European
+              Union member states for newly published e-books (with specific national transition dates such as Sweden’s
+              e-book milestone on 1 January 2027, and market surveillance authorities such as Arcom in France).
+            </p>
+            <div class="callout callout-editorial small">
+              <p>
+                <strong>Legal exemptions matter:</strong> microenterprises (&lt; 10 staff and annual turnover or balance
+                sheet ≤ €2M) are exempt from service obligations under the EAA, and publishers may document
+                <em>disproportionate burden</em> or <em>fundamental alteration</em> claims (reassessed at least every 5
+                years and notified to the competent national authority).
+              </p>
+              <p>
+                <strong>Automated checks ≠ legal certification:</strong> ClairEPUB is a 100% deterministic browser tool
+                (zero generative AI) that speeds up diagnostics and mechanical fixes. It complements — and does not
+                replace — <code>EPUBCheck</code>, <code>Ace by DAISY</code>, and manual screen-reader testing (Thorium
+                Reader, NVDA, VoiceOver).
+              </p>
+            </div>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="rules-22-h">
+            <h2 id="rules-22-h">All 22 Deterministic Rules Checked by ClairEPUB</h2>
+            <p class="small muted">
+              Organized across 6 technical categories, clearly separating 1-click mechanical fixes (with line-by-line
+              before/after diff) from editorial human decisions.
+            </p>
+            <div class="table-scroll">
+              <table class="rules-table" data-testid="eaa-rules-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Rule ID</th>
+                    <th scope="col">Check Performed</th>
+                    <th scope="col">Standard Ref.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>1. OCF &amp; Structure</td><td><code>ocf-mimetype</code></td><td>OCF-compliant ZIP <code>mimetype</code> entry at offset 0, uncompressed (STORE)</td><td>EPUB OCF 3.3 §4.3</td></tr>
+                  <tr><td>1. OCF &amp; Structure</td><td><code>ocf-epub-version</code></td><td>EPUB 3 format required (EPUB 2 opens in honest read-only mode)</td><td>EPUB 3.3 / A11y 1.1</td></tr>
+                  <tr><td>1. OCF &amp; Structure</td><td><code>ocf-fixed-layout</code></td><td>Reflowable vs Fixed-Layout (<code>pre-paginated</code>) detection</td><td>EPUB A11y 1.1 / EAA</td></tr>
+                  <tr><td>1. OCF &amp; Structure</td><td><code>ocf-xml-wellformed</code></td><td>Strict XML well-formedness (container, OPF, NAV, XHTML)</td><td>EPUB 3.3 / XML 1.0</td></tr>
+                  <tr><td>2. Language &amp; Headings</td><td><code>lang-opf-declared</code></td><td>Primary <code>dc:language</code> declared in <code>content.opf</code></td><td>WCAG 3.1.1 / EPUB 3.3</td></tr>
+                  <tr><td>2. Language &amp; Headings</td><td><code>lang-html-declared</code></td><td><code>lang</code> and <code>xml:lang</code> attributes on <code>&lt;html&gt;</code> (1-click fixable)</td><td>WCAG 3.1.1 / A11y 1.1</td></tr>
+                  <tr><td>2. Language &amp; Headings</td><td><code>doc-title-present</code></td><td>Non-empty <code>&lt;title&gt;</code> in every spine document (1-click fixable)</td><td>WCAG 2.4.2</td></tr>
+                  <tr><td>2. Language &amp; Headings</td><td><code>headings-hierarchy</code></td><td>Heading levels <code>h1</code>–<code>h6</code> without skipped levels (1-click fixable)</td><td>WCAG 1.3.1 / 2.4.6</td></tr>
+                  <tr><td>3. Navigation &amp; ARIA</td><td><code>nav-toc-present</code></td><td>Navigation document <code>nav.xhtml</code> with table of contents (<code>toc</code>)</td><td>EPUB 3.3 / WCAG 2.4.5</td></tr>
+                  <tr><td>3. Navigation &amp; ARIA</td><td><code>nav-landmarks-present</code></td><td>Navigation <code>landmarks</code> present in <code>nav.xhtml</code> (1-click fixable)</td><td>EPUB A11y 1.1 / Qualebook</td></tr>
+                  <tr><td>3. Navigation &amp; ARIA</td><td><code>nav-pagelist-recommended</code></td><td><code>page-list</code> recommendation when a print edition exists</td><td>EPUB A11y 1.1</td></tr>
+                  <tr><td>3. Navigation &amp; ARIA</td><td><code>aria-epub-type-role</code></td><td><code>epub:type</code> ↔ DPUB-ARIA <code>role</code> alignment (1-click fixable)</td><td>DPUB-ARIA 1.0</td></tr>
+                  <tr><td>4. Media &amp; Links</td><td><code>img-alt-missing</code></td><td><code>alt</code> attribute present on every image (Alt-Text Studio &amp; CSV)</td><td>WCAG 1.1.1</td></tr>
+                  <tr><td>4. Media &amp; Links</td><td><code>img-alt-suspect</code></td><td>Filename alt detection &amp; explicit decorative image marking</td><td>WCAG 1.1.1 / Qualebook</td></tr>
+                  <tr><td>4. Media &amp; Links</td><td><code>table-headers-scope</code></td><td>Data tables structured with <code>&lt;th scope&gt;</code> headers (1-click fixable)</td><td>WCAG 1.3.1</td></tr>
+                  <tr><td>4. Media &amp; Links</td><td><code>links-meaningful-text</code></td><td>Meaningful link labels (no empty or generic "click here" links)</td><td>WCAG 2.4.4</td></tr>
+                  <tr><td>5. Schema.org Metadata</td><td><code>meta-access-mode</code></td><td><code>schema:accessMode</code> and <code>schema:accessModeSufficient</code> declared</td><td>EPUB A11y 1.1</td></tr>
+                  <tr><td>5. Schema.org Metadata</td><td><code>meta-accessibility-feature</code></td><td><code>schema:accessibilityFeature</code> values declared</td><td>EPUB A11y 1.1</td></tr>
+                  <tr><td>5. Schema.org Metadata</td><td><code>meta-accessibility-hazard</code></td><td><code>schema:accessibilityHazard</code> status declared</td><td>EPUB A11y 1.1</td></tr>
+                  <tr><td>5. Schema.org Metadata</td><td><code>meta-summary-conforms</code></td><td><code>schema:accessibilitySummary</code> and <code>dcterms:conformsTo</code> present</td><td>EPUB A11y 1.1 / EAA</td></tr>
+                  <tr><td>6. Contrast &amp; Sobriety</td><td><code>css-color-contrast</code></td><td>CSS color contrast meets WCAG AA (4.5:1 normal / 3:1 large text)</td><td>WCAG 1.4.3</td></tr>
+                  <tr><td>6. Contrast &amp; Sobriety</td><td><code>sobriety-asset-weight</code></td><td>Media sobriety: flags images &gt; 500 KB and oversized archives</td><td>Qualebook Eco-Design</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="human-checks-h">
+            <h2 id="human-checks-h">The 5 Mandatory Human Verifications</h2>
+            <p class="small muted">
+              No automated tool can judge editorial meaning. ClairEPUB includes this checklist in every printable
+              compliance report:
+            </p>
+            <ol class="step-list">
+              <li><strong>Alt-text relevance:</strong> confirm each <code>alt</code> conveys the same essential information as the visual without duplicating the caption.</li>
+              <li><strong>Logical reading order:</strong> verify sidebars, callouts, and footnotes flow naturally without visual layout cues.</li>
+              <li><strong>Inline language switches:</strong> tag foreign quotes or phrases with <code>lang</code> attributes for accurate speech synthesis.</li>
+              <li><strong>Visual reflow &amp; contrast:</strong> inspect 200% zoom and dark mode in a real reading app (e.g. Thorium Reader).</li>
+              <li><strong>Final sign-off:</strong> validate the exported file with <code>EPUBCheck</code> and listen to a representative chapter using a screen reader.</li>
+            </ol>
+          </section>
+
+          <section class="card stack-sm prose-section" aria-labelledby="faq-eaa-h">
+            <h2 id="faq-eaa-h">Frequently Asked Questions — Publishers &amp; Production Studios</h2>
+            <dl class="faq-list">
+              <div class="faq-item">
+                <dt>Why does ClairEPUB run 100% locally with no upload or login?</dt>
+                <dd>
+                  Pre-release manuscripts are confidential intellectual property. ZIP parsing, XML auditing, remediation,
+                  and strict OCF re-packaging run strictly inside browser memory — even offline.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>How are EPUB 2 and Fixed-Layout books handled?</dt>
+                <dd>
+                  ClairEPUB detects them automatically and switches to honest read-only mode: the 22-rule audit, W3C
+                  Display Guide 2.1 preview, and ONIX 196 generator remain available without risking damage to fixed
+                  layouts or legacy EPUB 2 packages.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>How does the Author CSV Alt-Text roundtrip work?</dt>
+                <dd>
+                  Alt-Text Studio exports an Excel/LibreOffice-ready UTF-8 BOM CSV with surrounding paragraph context for
+                  every image, then re-imports the author’s descriptions back into the EPUB in one click.
+                </dd>
+              </div>
+              <div class="faq-item">
+                <dt>What is free forever vs paid?</dt>
+                <dd>
+                  The 22-rule audit, mechanical diff preview, W3C Display Guide 2.1 card, OPF + ONIX 196 generator, and
+                  demo book are free forever. One-time offline licenses (Indie €39 incl. VAT, Publisher/Studio €99 incl.
+                  VAT, zero subscription) unlock personal EPUB export, author CSV, and printable EAA/Arcom dossiers. A
+                  <strong>€0 solidarity license</strong> is available for visual-impairment nonprofits and adapted libraries.
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="cta-band" aria-labelledby="cta-eaa-h">
+            <div>
+              <h2 id="cta-eaa-h">Try ClairEPUB on a real EPUB 3 right now</h2>
+              <p class="small muted">
+                Load the built-in demo book (12 real accessibility issues) or drop your own <code>.epub</code> — 0 bytes uploaded.
+              </p>
+            </div>
+            <div class="row-wrap">
+              <a class="btn btn-primary" href="/" data-sync-locale="true">Open Local Workbench</a>
+              <a class="btn" href="/en/onix-196/">ONIX 196 Generator</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer id="site-footer" class="app-footer">
+        <div class="footer-inner">
+          <nav class="footer-nav" aria-label="Site links">
+            <a class="footer-link" href="/">EPUB Workbench</a>
+            <a class="footer-link" href="/en/onix-196/">ONIX 196 Generator</a>
+            <a class="footer-link" href="/en/epub-accessibility-checker/" aria-current="page">EAA 22-Rule Guide</a>
+            <a class="footer-link" href="/en/legal/">Legal Notice, Terms &amp; Withdrawal</a>
+          </nav>
+          <p class="footer-meta">ClairEPUB · 100% local · 0 bytes uploaded · 0 cookies · 0 generative AI</p>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/pages/page-chrome.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers Static Assets configuration (0 EUR/month free tier, commercial use allowed)
+  "name": "clairepub",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
