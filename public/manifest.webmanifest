@@ -2,15 +2,15 @@
   "name": "ClairEPUB — Atelier local d’accessibilité EPUB 3",
   "short_name": "ClairEPUB",
   "description": "Audit déterministe EPUB 3, réparation mécanique, atelier Alt-Text CSV et synchro ONIX 196. 100 % dans votre navigateur, 0 octet envoyé.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#FAF9F5",
   "theme_color": "#165B45",
   "lang": "fr",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

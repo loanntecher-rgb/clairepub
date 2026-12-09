@@ -365,4 +365,60 @@ test.describe('ClairEPUB — Pages MPA SEO, ONIX 196 autonome, Guide EAA & Léga
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByTestId('withdrawal-open-btn')).toBeVisible();
   });
+
+  test('/404.html — page 404 bilingue FR/EN accessible (@axe-core clair & sombre, mobile 375px, 0 requête externe)', async ({
+    browser,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? 'http://127.0.0.1:4173').origin;
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      const ctx = await browser.newContext({ colorScheme, locale: 'fr-FR' });
+      const page = await ctx.newPage();
+      const externalReqs: string[] = [];
+      const consoleErrors: string[] = [];
+
+      page.on('request', (req) => {
+        const url = req.url();
+        if (url.startsWith('http') && new URL(url).origin !== origin) {
+          externalReqs.push(url);
+        }
+      });
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') consoleErrors.push(msg.text());
+      });
+      page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+      try {
+        const res = await page.goto('/404.html', { waitUntil: 'networkidle' });
+        expect(res?.status()).toBe(200);
+        await expect(page.locator('h1')).toContainText('404');
+        await expect(page.getByTestId('not-found-home-fr')).toHaveAttribute('href', '/');
+        await expect(page.getByTestId('not-found-onix-fr')).toHaveAttribute('href', '/onix-196/');
+        await expect(page.locator('main a[href="/verificateur-epub-eaa/"]')).toBeVisible();
+        await expect(page.locator('main a[href="/legal/"]')).toBeVisible();
+        await expect(page.locator('main a[href="/en/onix-196/"]')).toBeVisible();
+        await expect(page.locator('main a[href="/en/epub-accessibility-checker/"]')).toBeVisible();
+        await expect(page.locator('main a[href="/en/legal/"]')).toBeVisible();
+
+        await expectZeroAxeViolations(page, `/404.html (${colorScheme})`);
+        expect(externalReqs).toEqual([]);
+        expect(consoleErrors).toEqual([]);
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    const mobCtx = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      locale: 'fr-FR',
+    });
+    const mobPage = await mobCtx.newPage();
+    try {
+      await mobPage.goto('/404.html', { waitUntil: 'networkidle' });
+      await expectNoHorizontalOverflow(mobPage, '/404.html mobile 375px');
+    } finally {
+      await mobCtx.close();
+    }
+  });
 });

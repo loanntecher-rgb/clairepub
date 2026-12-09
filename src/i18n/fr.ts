@@ -285,6 +285,9 @@ export const fr = {
     liPh: 'Collez votre clé CLAIR-…',
     liGo: 'Activer hors-ligne',
     liClr: 'Supprimer la clé',
+    liTerms: 'CGV, tarif solidaire 0 € & rétractation 14 j',
+    liBuyIndie: 'Licence Indépendant (39 € TTC)',
+    liBuyStudio: 'Licence Éditeur / Studio (99 € TTC)',
     liOk: 'Licence {tier} activée.',
     liDel: 'Clé supprimée.',
     liErr: {

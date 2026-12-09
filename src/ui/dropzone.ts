@@ -1,6 +1,6 @@
 import { fmt, getMessages } from '../i18n/index.ts';
 import type { Locale } from '../types/epub.ts';
-import { btn, el } from './dom.ts';
+import { btn, el, isExternalBaseUrl, withBase } from './dom.ts';
 
 export interface DropzoneOptions {
   locale: Locale;
@@ -71,8 +71,11 @@ export function renderDropzone(opts: DropzoneOptions): HTMLElement {
     [dz.p3t, dz.p3b],
   ];
 
-  const onixHref = locale === 'en' ? '/en/onix-196/' : '/onix-196/';
-  const eaaHref = locale === 'en' ? '/en/epub-accessibility-checker/' : '/verificateur-epub-eaa/';
+  const onixHref = withBase(locale === 'en' ? '/en/onix-196/' : '/onix-196/');
+  const eaaHref = withBase(locale === 'en' ? '/en/epub-accessibility-checker/' : '/verificateur-epub-eaa/');
+  const externalLinkAttrs = isExternalBaseUrl()
+    ? { target: '_blank', rel: 'noopener' }
+    : {};
 
   const quickLinks = el(
     'nav',
@@ -84,12 +87,12 @@ export function renderDropzone(opts: DropzoneOptions): HTMLElement {
     el('a', {
       className: 'quick-link',
       text: dz.toolOnix,
-      attrs: { href: onixHref, 'data-testid': 'landing-onix-link' },
+      attrs: { href: onixHref, 'data-testid': 'landing-onix-link', ...externalLinkAttrs },
     }),
     el('a', {
       className: 'quick-link',
       text: dz.toolEaa,
-      attrs: { href: eaaHref, 'data-testid': 'landing-eaa-link' },
+      attrs: { href: eaaHref, 'data-testid': 'landing-eaa-link', ...externalLinkAttrs },
     }),
   );
 

@@ -9,6 +9,9 @@ const LICENSE_PREFIX = 'CLAIR-';
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
 const ED25519_SIGNATURE_BYTES = 64;
 
+export const PLACEHOLDER_LICENSE_PUBLIC_KEY_X =
+  'XPx9fZGBifdvIPsMMJGV9o4wMzYj7B-vNN3JIg7fTUs';
+
 /**
  * Embedded Ed25519 public key (JWK) for 100% offline license verification.
  * NEVER place a private key anywhere in client-side source code.
@@ -19,10 +22,29 @@ export const DEFAULT_LICENSE_PUBLIC_KEY_JWK: JsonWebKey = {
   kty: 'OKP',
   crv: 'Ed25519',
   alg: 'Ed25519',
-  x: 'XPx9fZGBifdvIPsMMJGV9o4wMzYj7B-vNN3JIg7fTUs',
+  x: PLACEHOLDER_LICENSE_PUBLIC_KEY_X,
   ext: true,
   key_ops: ['verify'],
 };
+
+/**
+ * Trusted Ed25519 public keys checked in order during offline verification.
+ * To perform zero-downtime key rotation, keep previous public key(s) in this
+ * array alongside the new `DEFAULT_LICENSE_PUBLIC_KEY_JWK`.
+ */
+export const TRUSTED_LICENSE_PUBLIC_KEYS: readonly JsonWebKey[] = [
+  DEFAULT_LICENSE_PUBLIC_KEY_JWK,
+];
+
+/**
+ * Returns true if the supplied public key (or active default key) is still
+ * the repository development placeholder key rather than a user-generated key.
+ */
+export function isPlaceholderLicenseKey(
+  jwk: JsonWebKey = DEFAULT_LICENSE_PUBLIC_KEY_JWK,
+): boolean {
+  return jwk.x === PLACEHOLDER_LICENSE_PUBLIC_KEY_X;
+}
 
 function createFreeState(
   error?: LicenseState['error'],
@@ -129,10 +151,11 @@ function parseLicensePayload(buffer: ArrayBuffer): LicensePayload | null {
 /**
  * Verifies an offline ClairEPUB Ed25519 license key (`CLAIR-<payloadB64Url>.<sigB64Url>`)
  * using Web Crypto (`globalThis.crypto.subtle`) with zero network calls.
+ * Supports passing a single JWK or a list of trusted JWKs for zero-downtime key rotation.
  */
 export async function verifyLicenseKey(
   key: string,
-  publicKeyJwk: JsonWebKey = DEFAULT_LICENSE_PUBLIC_KEY_JWK,
+  publicKeyOrKeys: JsonWebKey | readonly JsonWebKey[] = TRUSTED_LICENSE_PUBLIC_KEYS,
 ): Promise<LicenseState> {
   const normalized = key.trim();
   if (!normalized.startsWith(LICENSE_PREFIX)) {
@@ -172,41 +195,59 @@ export async function verifyLicenseKey(
     return createFreeState('crypto-unavailable');
   }
 
-  let cryptoKey: CryptoKey;
-  try {
-    cryptoKey = await subtle.importKey(
-      'jwk',
-      publicKeyJwk,
-      { name: 'Ed25519' },
-      false,
-      ['verify'],
-    );
-  } catch {
+  const candidateKeys: readonly JsonWebKey[] = Array.isArray(publicKeyOrKeys)
+    ? publicKeyOrKeys
+    : [publicKeyOrKeys];
+
+  if (candidateKeys.length === 0) {
     return createFreeState('crypto-unavailable');
   }
 
-  try {
-    const signingInput = encodeUtf8ToArrayBuffer(payloadB64Url);
-    const isValid = await subtle.verify(
-      { name: 'Ed25519' },
-      cryptoKey,
-      sigBuffer,
-      signingInput,
-    );
+  const signingInput = encodeUtf8ToArrayBuffer(payloadB64Url);
+  let verifiedAnyKeyImport = false;
 
-    if (!isValid) {
-      return createFreeState('invalid-signature');
+  for (const jwk of candidateKeys) {
+    let cryptoKey: CryptoKey;
+    try {
+      cryptoKey = await subtle.importKey(
+        'jwk',
+        jwk,
+        { name: 'Ed25519' },
+        false,
+        ['verify'],
+      );
+    } catch {
+      continue;
     }
 
-    return {
-      tier: payload.tier,
-      valid: true,
-      key: normalized,
-      payload,
-    };
-  } catch {
+    verifiedAnyKeyImport = true;
+
+    try {
+      const isValid = await subtle.verify(
+        { name: 'Ed25519' },
+        cryptoKey,
+        sigBuffer,
+        signingInput,
+      );
+
+      if (isValid) {
+        return {
+          tier: payload.tier,
+          valid: true,
+          key: normalized,
+          payload,
+        };
+      }
+    } catch {
+      return createFreeState('crypto-unavailable');
+    }
+  }
+
+  if (!verifiedAnyKeyImport) {
     return createFreeState('crypto-unavailable');
   }
+
+  return createFreeState('invalid-signature');
 }
 
 function safeReadStorage(key: string): string | null {

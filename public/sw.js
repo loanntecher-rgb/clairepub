@@ -1,5 +1,10 @@
-const CACHE_NAME = 'clairepub-static-v2';
-const PRECACHE_URLS = ['/', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'clairepub-static-v3';
+const BASE_URL = new URL('./', self.location.href).href;
+const PRECACHE_URLS = [
+  BASE_URL,
+  new URL('./favicon.svg', BASE_URL).href,
+  new URL('./manifest.webmanifest', BASE_URL).href,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -43,7 +48,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches
             .match(request)
-            .then((cached) => cached || caches.match('/'))
+            .then((cached) => cached || caches.match(BASE_URL))
             .then((fallback) => fallback || new Response('Offline', { status: 503 })),
         ),
     );

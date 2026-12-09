@@ -287,6 +287,9 @@ export const en: Messages = {
     liPh: 'Paste your CLAIR-… key',
     liGo: 'Activate offline',
     liClr: 'Remove key',
+    liTerms: 'Terms, €0 solidarity license & 14-day withdrawal',
+    liBuyIndie: 'Indie License (€39 incl. VAT)',
+    liBuyStudio: 'Publisher / Studio License (€99 incl. VAT)',
     liOk: '{tier} license activated.',
     liDel: 'Key removed.',
     liErr: {

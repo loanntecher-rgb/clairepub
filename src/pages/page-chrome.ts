@@ -3,13 +3,14 @@
 import '../ui/styles.css';
 
 import type { Locale } from '../types/epub.ts';
-import { el } from '../ui/dom.ts';
+import { el, isExternalBaseUrl, withBase } from '../ui/dom.ts';
 
-export type PageKey = 'onix' | 'eaa' | 'legal';
+export type PageKey = 'onix' | 'eaa' | 'legal' | 'not-found';
+type BilingualPageKey = Exclude<PageKey, 'not-found'>;
 
 const LOCALE_STORAGE_KEY = 'clairepub_locale';
 
-export const PAGE_ROUTES: Record<PageKey, Record<Locale, string>> = {
+export const PAGE_ROUTES: Record<BilingualPageKey, Record<Locale, string>> = {
   onix: {
     fr: '/onix-196/',
     en: '/en/onix-196/',
@@ -108,21 +109,24 @@ export function createBrandMarkSvg(): SVGSVGElement {
 export function mountPageChrome(opts: { page: PageKey; locale?: Locale }): Locale {
   const locale: Locale = opts.locale ?? detectPageLocale();
   const c = CHROME_COPY[locale];
+  const externalLinkAttrs = isExternalBaseUrl()
+    ? { target: '_blank', rel: 'noopener' }
+    : {};
 
   const headerSlot = document.getElementById('site-header');
   if (headerSlot) {
     const navItems: Array<{ href: string; label: string; current: boolean; testId: string }> = [
-      { href: '/', label: c.home, current: false, testId: 'nav-home' },
-      { href: PAGE_ROUTES.onix[locale], label: c.onix, current: opts.page === 'onix', testId: 'nav-onix' },
-      { href: PAGE_ROUTES.eaa[locale], label: c.eaa, current: opts.page === 'eaa', testId: 'nav-eaa' },
-      { href: PAGE_ROUTES.legal[locale], label: c.legal, current: opts.page === 'legal', testId: 'nav-legal' },
+      { href: withBase('/'), label: c.home, current: false, testId: 'nav-home' },
+      { href: withBase(PAGE_ROUTES.onix[locale]), label: c.onix, current: opts.page === 'onix', testId: 'nav-onix' },
+      { href: withBase(PAGE_ROUTES.eaa[locale]), label: c.eaa, current: opts.page === 'eaa', testId: 'nav-eaa' },
+      { href: withBase(PAGE_ROUTES.legal[locale]), label: c.legal, current: opts.page === 'legal', testId: 'nav-legal' },
     ];
 
     const brandLink = el(
       'a',
       {
         className: 'brand-link',
-        attrs: { href: '/' },
+        attrs: { href: withBase('/'), ...externalLinkAttrs },
         on: { click: () => saveLocalePreference(locale) },
       },
       createBrandMarkSvg(),
@@ -145,38 +149,44 @@ export function mountPageChrome(opts: { page: PageKey; locale?: Locale }): Local
             href: item.href,
             'aria-current': item.current ? 'page' : undefined,
             'data-testid': item.testId,
+            ...externalLinkAttrs,
           },
-          on: item.href === '/' ? { click: () => saveLocalePreference(locale) } : undefined,
+          on: item.testId === 'nav-home' ? { click: () => saveLocalePreference(locale) } : undefined,
         }),
       ),
     );
 
-    const langSwitch = el(
-      'div',
-      { className: 'lang-switch', attrs: { role: 'group', 'aria-label': c.langAria } },
-      el('a', {
-        className: 'lang-btn',
-        text: 'FR',
-        attrs: {
-          href: PAGE_ROUTES[opts.page].fr,
-          hreflang: 'fr',
-          'aria-current': locale === 'fr' ? 'true' : undefined,
-          'data-testid': 'lang-fr-link',
-        },
-        on: { click: () => saveLocalePreference('fr') },
-      }),
-      el('a', {
-        className: 'lang-btn',
-        text: 'EN',
-        attrs: {
-          href: PAGE_ROUTES[opts.page].en,
-          hreflang: 'en',
-          'aria-current': locale === 'en' ? 'true' : undefined,
-          'data-testid': 'lang-en-link',
-        },
-        on: { click: () => saveLocalePreference('en') },
-      }),
-    );
+    const langSwitch =
+      opts.page !== 'not-found'
+        ? el(
+            'div',
+            { className: 'lang-switch', attrs: { role: 'group', 'aria-label': c.langAria } },
+            el('a', {
+              className: 'lang-btn',
+              text: 'FR',
+              attrs: {
+                href: withBase(PAGE_ROUTES[opts.page].fr),
+                hreflang: 'fr',
+                'aria-current': locale === 'fr' ? 'true' : undefined,
+                'data-testid': 'lang-fr-link',
+                ...externalLinkAttrs,
+              },
+              on: { click: () => saveLocalePreference('fr') },
+            }),
+            el('a', {
+              className: 'lang-btn',
+              text: 'EN',
+              attrs: {
+                href: withBase(PAGE_ROUTES[opts.page].en),
+                hreflang: 'en',
+                'aria-current': locale === 'en' ? 'true' : undefined,
+                'data-testid': 'lang-en-link',
+                ...externalLinkAttrs,
+              },
+              on: { click: () => saveLocalePreference('en') },
+            }),
+          )
+        : null;
 
     headerSlot.className = 'app-header';
     headerSlot.replaceChildren(
@@ -212,31 +222,34 @@ export function mountPageChrome(opts: { page: PageKey; locale?: Locale }): Local
           el('a', {
             className: 'footer-link',
             text: c.home,
-            attrs: { href: '/' },
+            attrs: { href: withBase('/'), ...externalLinkAttrs },
             on: { click: () => saveLocalePreference(locale) },
           }),
           el('a', {
             className: 'footer-link',
             text: c.onix,
             attrs: {
-              href: PAGE_ROUTES.onix[locale],
+              href: withBase(PAGE_ROUTES.onix[locale]),
               'aria-current': opts.page === 'onix' ? 'page' : undefined,
+              ...externalLinkAttrs,
             },
           }),
           el('a', {
             className: 'footer-link',
             text: c.eaa,
             attrs: {
-              href: PAGE_ROUTES.eaa[locale],
+              href: withBase(PAGE_ROUTES.eaa[locale]),
               'aria-current': opts.page === 'eaa' ? 'page' : undefined,
+              ...externalLinkAttrs,
             },
           }),
           el('a', {
             className: 'footer-link',
             text: c.legalFull,
             attrs: {
-              href: PAGE_ROUTES.legal[locale],
+              href: withBase(PAGE_ROUTES.legal[locale]),
               'aria-current': opts.page === 'legal' ? 'page' : undefined,
+              ...externalLinkAttrs,
             },
           }),
         ),
@@ -250,19 +263,23 @@ export function mountPageChrome(opts: { page: PageKey; locale?: Locale }): Local
     anchor.addEventListener('click', () => saveLocalePreference(locale));
   });
 
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  if (
+    import.meta.env.PROD &&
+    'serviceWorker' in navigator &&
+    /^https?:$/.test(window.location.protocol)
+  ) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register(withBase('/sw.js')).catch(() => {});
     });
   }
 
   return locale;
 }
 
-// Auto-mount on static guide pages (e.g. EAA 22-rule guide) that only include page-chrome.ts
+// Auto-mount on static guide & 404 pages that only include page-chrome.ts
 if (typeof document !== 'undefined') {
   const autoPage = document.body?.dataset?.autoChrome;
-  if (autoPage === 'eaa' || autoPage === 'onix' || autoPage === 'legal') {
+  if (autoPage === 'eaa' || autoPage === 'onix' || autoPage === 'legal' || autoPage === 'not-found') {
     mountPageChrome({ page: autoPage });
   }
 }

@@ -70,23 +70,31 @@ npm run typecheck
 #    CSV, ONIX 196, Display Guide, rapports, Ed25519)
 npm test
 
-# 5. Build de production MPA (atelier < 95 KiB gz, pages SEO/légales < 50 KiB gz)
+# 5. Build de production MPA (atelier < 95 KiB gz, pages SEO/légales/404 < 50 KiB gz)
 npm run build
 
-# 6. Tests E2E, accessibilité (@axe-core FR/EN clair/sombre) & sobriété (Playwright)
+# 6. Contrôle preflight production (budgets, _headers CSP, 404.html, 1 dep runtime, statut clés/légal)
+npm run check:prod
+# Mode strict avant ouverture des ventes (exige clé Ed25519 perso + mentions légales EI/SIRET) :
+# npm run check:prod -- --strict-live
+
+# 7. Générer un aperçu HTML autonome hors-ligne (0 serveur, 0 requête externe, hors dist/)
+npm run build:standalone -- --out ./clairepub-offline.html
+
+# 8. Tests E2E, accessibilité (@axe-core FR/EN clair/sombre) & sobriété (Playwright)
 npx playwright install chromium
 npm run test:e2e
 ```
 
 ---
 
-## Déploiement à 0 €/mois (Cloudflare Workers Static Assets)
+## Déploiement à 0 €/mois (Cloudflare Workers Static Assets & GitHub Pages)
 
-La configuration [`wrangler.jsonc`](wrangler.jsonc) déploie `./dist` sur **Cloudflare Workers Static Assets** (offre gratuite autorisant un usage commercial, zéro serveur de base de données, zéro cookie tiers).
+La configuration [`wrangler.jsonc`](wrangler.jsonc) déploie `./dist` (incluant [`public/_headers`](public/_headers) et [`404.html`](404.html)) sur **Cloudflare Workers Static Assets** (offre gratuite autorisant un usage commercial, zéro serveur de base de données, zéro cookie tiers).
 
 ```bash
-# Construire le bundle statique MPA
-npm run build
+# Construire le bundle statique MPA et lancer le preflight
+npm run build && npm run check:prod
 
 # Connexion Cloudflare (1re fois uniquement)
 npx wrangler login
@@ -95,6 +103,7 @@ npx wrangler login
 npx wrangler deploy
 ```
 
+> Pour un aperçu HTTPS statique à 0 € sur **GitHub Pages** (sous-chemin `/clairepub/`), le workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) compile automatiquement avec `VITE_BASE_PATH="/clairepub/"` sans impacter la build racine `/` de Cloudflare Workers.
 > Pour la procédure complète (domaine propre Cloudflare Registrar ~10 €/an autofinancé, Cloudflare Email Routing gratuit, Creem / Paddle, micro-entreprise INPI, Plateforme Agréée gratuite, routine `< 1 h/semaine`), consultez [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md).
 > Pour la trousse de lancement Semaines 1–4 (e-mails pilotes FR/EN, protocole d'essai 15 min, annuaires gratuits), consultez [`docs/LAUNCH_KIT_FR_EN.md`](docs/LAUNCH_KIT_FR_EN.md).
 
@@ -102,22 +111,24 @@ npx wrangler deploy
 
 ## Génération des clés Ed25519 & licences hors-ligne
 
-ClairEPUB vérifie les licences **100 % hors-ligne** côté navigateur via l’API native `crypto.subtle` (Ed25519). Le script zero-dep [`scripts/keygen-license.mjs`](scripts/keygen-license.mjs) gère tout le cycle cryptographique :
+ClairEPUB vérifie les licences **100 % hors-ligne** côté navigateur via l’API native `crypto.subtle` (Ed25519), avec support de rotation multi-clés (`TRUSTED_LICENSE_PUBLIC_KEYS`). Le script zero-dep [`scripts/keygen-license.mjs`](scripts/keygen-license.mjs) gère tout le cycle cryptographique :
 
 ### 1. Générer la paire de clés Ed25519 de production
 
 ```bash
-node scripts/keygen-license.mjs generate --out-private ./clairepub-ed25519.key
+node scripts/keygen-license.mjs generate \
+  --out-private ~/clairepub-ed25519.key \
+  --out-public ./public-jwk.json
 ```
 
 1. Copiez le **Public Key JWK** affiché dans `DEFAULT_LICENSE_PUBLIC_KEY_JWK` de [`src/metadata/license.ts`](src/metadata/license.ts).
-2. Conservez `./clairepub-ed25519.key` (clé privée PKCS#8 Base64, permissions `0600`) **hors du dépôt Git** (coffre-fort local et/ou secret Cloudflare).
+2. Conservez `~/clairepub-ed25519.key` (clé privée PKCS#8 Base64, permissions `0600`) **hors du dépôt Git** (coffre-fort local et/ou secret Cloudflare).
 
 ### 2. Signer une licence manuellement (ex. licence solidaire 0 € ou commande directe)
 
 ```bash
 node scripts/keygen-license.mjs sign \
-  --private-key ./clairepub-ed25519.key \
+  --private-key ~/clairepub-ed25519.key \
   --tier studio \
   --seats 5 \
   --id "SOLIDAIRE-2026-001" \
@@ -136,32 +147,36 @@ node scripts/keygen-license.mjs verify \
 
 ## Branchement du webhook Creem (paiement sans frais fixes)
 
-Un Worker Cloudflare minimaliste de référence est fourni dans [`src/worker/license-webhook.ts`](src/worker/license-webhook.ts) pour émettre automatiquement une clé Ed25519 à réception du webhook Creem `checkout.completed` (vérification HMAC-SHA256 en temps constant de l’en-tête `creem-signature`, aucune base de données requise).
+Un Worker Cloudflare minimaliste de référence est fourni dans [`src/worker/license-webhook.ts`](src/worker/license-webhook.ts) avec sa configuration [`wrangler.webhook.jsonc`](wrangler.webhook.jsonc) pour émettre automatiquement une clé Ed25519 à réception du webhook Creem `checkout.completed` (vérification HMAC-SHA256 en temps constant de l’en-tête `creem-signature`, limite 256 KiB, aucune base de données requise).
 
-### Secrets requis sur le Worker webhook
+### Déploiement & secrets requis sur le Worker webhook
 
 ```bash
+# Déployer le Worker webhook dédié
+npx wrangler deploy --config wrangler.webhook.jsonc
+
 # Secret de signature HMAC-SHA256 fourni par le tableau de bord Creem
-npx wrangler secret put CREEM_WEBHOOK_SECRET
+npx wrangler secret put CREEM_WEBHOOK_SECRET --config wrangler.webhook.jsonc
 
 # Clé privée Ed25519 PKCS#8 Base64 générée par scripts/keygen-license.mjs
-npx wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64
+npx wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64 --config wrangler.webhook.jsonc
 
 # (Optionnel) ID produit Creem correspondant à l'offre Éditeur / Studio (5 postes)
-npx wrangler secret put CREEM_STUDIO_PRODUCT_ID
+npx wrangler secret put CREEM_STUDIO_PRODUCT_ID --config wrangler.webhook.jsonc
 ```
 
 ### Configuration côté Creem
 
 1. Créez vos produits **Indépendant** (39 € TTC, 1 poste) et **Éditeur / Studio** (99 € TTC, 5 postes) dans Creem.
-2. Déployez [`src/worker/license-webhook.ts`](src/worker/license-webhook.ts) sur un Worker dédié et configurez son URL HTTPS dans *Creem → Developers → Webhooks* pour l’événement `checkout.completed`.
+2. Configurez l'URL HTTPS du Worker déployé dans *Creem → Developers → Webhooks* pour l’événement `checkout.completed`.
 3. Reliez la réponse `{ ok: true, licenseKey, payload }` à votre mécanisme de livraison client (fulfillment Creem ou e-mail transactionnel).
+4. *(Optionnel)* Renseignez `VITE_CHECKOUT_INDIE_URL` et `VITE_CHECKOUT_STUDIO_URL` au build pour afficher les boutons d'achat directs dans l'onglet Export/Licence.
 
 ---
 
 ## Documentation d'exploitation & lancement
 
-- **Runbook d'exploitation (0 € fixe · < 45–60 min/semaine)** : [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md) — Cloudflare Workers, domaine autofinancé + Email Routing, Creem & Paddle, micro-entreprise INPI, Plateforme Agréée gratuite, bouton de rétractation juin 2026, gestion Ed25519 et routine Antigravity.
+- **Runbook d'exploitation (0 € fixe · < 45–60 min/semaine)** : [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md) — checklist 5 min passage en prod, Cloudflare Workers, domaine autofinancé + Email Routing, Creem & Paddle, micro-entreprise INPI, Plateforme Agréée gratuite, bouton de rétractation juin 2026, gestion Ed25519 et routine Antigravity.
 - **Trousse de lancement FR/EN (Semaines 1 à 4)** : [`docs/LAUNCH_KIT_FR_EN.md`](docs/LAUNCH_KIT_FR_EN.md) — rappel juridique honnête EAA, 4 modèles d'e-mails respectueux, protocole pilote en 15 minutes (`EPUBCheck` + `Thorium Reader`) et fiches prêtes à copier pour annuaires gratuits.
 - **Script d'environnement reproductible** : `/home/antigravity/env-setup.sh` (configure l'environnement cloud et génère le skill projet `/home/antigravity/.agents/skills/clairepub-ops/SKILL.md`).
 
@@ -172,29 +187,36 @@ npx wrangler secret put CREEM_STUDIO_PRODUCT_ID
 ```text
 clairepub/
 ├── index.html                          # Atelier principal EPUB 3 (FR/EN) + skip-link
+├── 404.html                            # Page 404 bilingue FR/EN accessible (zéro CSS inline)
 ├── onix-196/index.html                 # Générateur autonome ONIX 196 + OPF + Display Guide (FR)
 ├── en/onix-196/index.html              # Standalone ONIX 196 + OPF + Display Guide (EN)
 ├── verificateur-epub-eaa/index.html    # Page SEO & guide 22 règles EAA/Qualebook (FR)
 ├── en/epub-accessibility-checker/index.html # SEO landing & 22-rule EAA guide (EN)
 ├── legal/index.html                    # Mentions légales, vie privée, CGV & rétractation en ligne (FR)
 ├── en/legal/index.html                 # Legal notice, privacy, terms & online withdrawal (EN)
-├── public/                             # PWA hors-ligne & SEO (favicon.svg, manifest.webmanifest, sw.js, robots.txt, sitemap.xml)
+├── public/                             # _headers (CSP/sécurité/cache), favicon.svg, manifest.webmanifest, sw.js, robots.txt, sitemap.xml
 ├── src/
 │   ├── types/epub.ts                   # Contrats TypeScript stricts partagés
 │   ├── core/                           # ZIP OCF strict (fflate), parser XML strict (%20 / chemins relatifs), contraste WCAG, audit 22 règles, réparateur + diffs, livre démo
-│   ├── metadata/                       # CSV Alt-Text (BOM RFC 4180), crosswalk ONIX 196/143, W3C Display Guide 2.1, rapports HTML/MD + Arcom/EAA, licence Ed25519
+│   ├── metadata/                       # CSV Alt-Text (BOM RFC 4180), crosswalk ONIX 196/143, W3C Display Guide 2.1, rapports HTML/MD + Arcom/EAA, licence Ed25519 + rotation
 │   ├── i18n/                           # Dictionnaires FR / EN sans dépendance
 │   ├── ui/                             # Interface éditoriale WCAG AA/AAA, mode sombre, @media print, 0 webfont
 │   ├── pages/                          # Scripts MPA ultra-légers (page-chrome, onix-standalone sans fflate, legal-withdrawal)
-│   └── worker/license-webhook.ts       # Worker Cloudflare référence pour webhook Creem
-├── scripts/keygen-license.mjs          # CLI Node 22 zero-dep (generate / sign / verify Ed25519)
+│   └── worker/license-webhook.ts       # Worker Cloudflare durci pour webhook Creem
+├── scripts/
+│   ├── keygen-license.mjs              # CLI Node 22 zero-dep (generate --out-public / sign / verify Ed25519)
+│   ├── preflight-prod.mjs              # Contrôle preflight production (`npm run check:prod`)
+│   └── build-standalone-html.mjs       # Générateur d'aperçu HTML autonome hors-ligne (`npm run build:standalone`)
 ├── docs/
 │   ├── LAUNCH_KIT_FR_EN.md             # Trousse de lancement Semaines 1–4, 4 e-mails FR/EN, protocole pilote 15 min, annuaires
 │   └── OPERATIONS_RUNBOOK.md           # Runbook exploitation 0 € (< 1 h/semaine avec Antigravity)
 ├── tests/
-│   ├── unit/                           # Suites Vitest dont tests/unit/corpus.test.ts (corpus multi-outils Calibre/Word/InDesign/EPUB 2/FXL/100%)
-│   └── e2e/                            # Suites Playwright (parcours complet + OCF binaire, @axe-core FR/EN light/dark, sobriété)
-├── .gitignore                          # Exclusions build, caches, rapports et clés privées (*.key, *.pem, .env*)
-├── wrangler.jsonc                      # Configuration Cloudflare Workers Static Assets (0 €)
-└── .github/workflows/ci.yml            # CI GitHub Actions (typecheck, Vitest, build budgets poids, Playwright)
+│   ├── unit/                           # Suites Vitest dont tests/unit/corpus.test.ts & license/webhook complet
+│   └── e2e/                            # Suites Playwright (parcours complet + OCF binaire, @axe-core FR/EN light/dark, 404, sobriété)
+├── .gitignore                          # Exclusions build, caches, rapports et clés/secrets (*.key, *.pem, .env*, .dev.vars*)
+├── wrangler.jsonc                      # Configuration Cloudflare Workers Static Assets (0 €, not_found_handling: 404-page)
+├── wrangler.webhook.jsonc              # Configuration Worker Cloudflare dédié au webhook Creem
+└── .github/
+    ├── dependabot.yml                  # Mises à jour automatisées npm & GitHub Actions
+    └── workflows/                      # ci.yml, deploy-pages.yml (GitHub Pages 0 €), uptime.yml (monitoring HTTP 200 & headers)
 ```

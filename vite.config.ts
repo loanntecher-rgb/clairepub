@@ -1,7 +1,34 @@
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+function normalizeBase(raw?: string): string {
+  if (!raw || raw === '/') return '/';
+  if (/^https?:\/\//i.test(raw)) return raw.endsWith('/') ? raw : `${raw}/`;
+  const trimmed = raw.replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}/` : '/';
+}
+
+function subpathHtmlLinksPlugin(base: string): Plugin {
+  return {
+    name: 'clairepub-subpath-html-links',
+    transformIndexHtml(html) {
+      if (base === '/') return html;
+      const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+      return html
+        .replace(/\bhref="\/"/g, `href="${normalizedBase}"`)
+        .replace(
+          /\bhref="\/((?:onix-196|en|verificateur-epub-eaa|legal|favicon\.svg|manifest\.webmanifest)(?:\/[^"]*)?)"/g,
+          (_match, target: string) => `href="${normalizedBase}${target}"`,
+        );
+    },
+  };
+}
+
+const BASE_PATH = normalizeBase(process.env.VITE_BASE_PATH);
 
 export default defineConfig({
+  base: BASE_PATH,
+  plugins: [subpathHtmlLinksPlugin(BASE_PATH)],
   build: {
     outDir: 'dist',
     target: 'es2022',
@@ -12,6 +39,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        notFound: resolve(__dirname, '404.html'),
         onixFr: resolve(__dirname, 'onix-196/index.html'),
         onixEn: resolve(__dirname, 'en/onix-196/index.html'),
         eaaFr: resolve(__dirname, 'verificateur-epub-eaa/index.html'),

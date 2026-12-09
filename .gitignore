@@ -17,6 +17,8 @@ coverage/
 # Environment & secrets (NEVER commit private Ed25519 keys or secrets)
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 *.pem
 *.key
 *.private.json

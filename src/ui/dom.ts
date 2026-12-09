@@ -2,6 +2,21 @@
  * Safe zero-innerHTML DOM builders, file download helpers, and Blob URL tracker.
  */
 
+export function getBaseUrl(): string {
+  const rawBase = import.meta.env.BASE_URL || '/';
+  return rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+}
+
+export function isExternalBaseUrl(): boolean {
+  return /^https?:\/\//i.test(getBaseUrl());
+}
+
+export function withBase(routePath: string): string {
+  const base = getBaseUrl();
+  const clean = routePath.replace(/^\/+/, '');
+  return `${base}${clean}`;
+}
+
 export type DomChild = Node | string | number | null | undefined | false;
 
 export interface ElementOptions {

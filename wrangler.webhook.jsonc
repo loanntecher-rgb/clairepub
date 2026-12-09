@@ -1,0 +1,6 @@
+{
+  // Cloudflare Worker configuration for Creem checkout.completed webhook (0 EUR free tier)
+  "name": "clairepub-license-webhook",
+  "main": "src/worker/license-webhook.ts",
+  "compatibility_date": "2026-12-01"
+}

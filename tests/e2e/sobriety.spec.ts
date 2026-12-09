@@ -13,6 +13,7 @@ interface MpaRouteBudget {
 
 const MPA_ROUTES: MpaRouteBudget[] = [
   { route: '/', distHtml: 'index.html', maxGzipKiB: 95 },
+  { route: '/404.html', distHtml: '404.html', maxGzipKiB: 50 },
   { route: '/onix-196/', distHtml: 'onix-196/index.html', maxGzipKiB: 50 },
   { route: '/en/onix-196/', distHtml: 'en/onix-196/index.html', maxGzipKiB: 50 },
   { route: '/verificateur-epub-eaa/', distHtml: 'verificateur-epub-eaa/index.html', maxGzipKiB: 50 },
@@ -45,7 +46,9 @@ function isHttpUrl(url: string): boolean {
 function extractReferencedAssets(htmlContent: string): string[] {
   const refs = new Set<string>();
   for (const match of htmlContent.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css))"/g)) {
-    refs.add(match[1]!.replace(/^\/+/, ''));
+    const raw = match[1]!;
+    const idx = raw.indexOf('/assets/');
+    refs.add(idx >= 0 ? raw.slice(idx + 1) : raw.replace(/^\/+/, ''));
   }
   return [...refs];
 }

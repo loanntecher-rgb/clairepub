@@ -15,7 +15,28 @@ import type {
   LicenseState,
   Locale,
 } from '../types/epub.ts';
-import { badge, btn, downloadTextFile, el, field, slugifyFilename } from './dom.ts';
+import {
+  badge,
+  btn,
+  downloadTextFile,
+  el,
+  field,
+  isExternalBaseUrl,
+  slugifyFilename,
+  withBase,
+} from './dom.ts';
+
+function parseSafeHttpsUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('https://')) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface ExportPanelOptions {
   archive: EpubArchive;
@@ -84,6 +105,12 @@ export function renderExportPanel(opts: ExportPanelOptions): HTMLElement {
   const epubName = `${slug}-accessible.epub`;
   const arcom: ArcomDossierInput = { ...arcomDraft };
   const root = el('div', { className: 'stack' });
+  const termsHref = withBase(locale === 'en' ? '/en/legal/#terms' : '/legal/#cgv');
+  const externalLinkAttrs = isExternalBaseUrl()
+    ? { target: '_blank', rel: 'noopener' }
+    : {};
+  const indieCheckoutUrl = parseSafeHttpsUrl(import.meta.env.VITE_CHECKOUT_INDIE_URL);
+  const studioCheckoutUrl = parseSafeHttpsUrl(import.meta.env.VITE_CHECKOUT_STUDIO_URL);
 
   // 1. Download Accessible EPUB
   const epSec = el(
@@ -115,12 +142,17 @@ export function renderExportPanel(opts: ExportPanelOptions): HTMLElement {
         el('p', { className: 'small muted', text: ex.pwOffer }),
         el(
           'div',
-          undefined,
+          { className: 'row-wrap' },
           btn(ex.pwBtn, () => {
             const inp = document.getElementById('license-key-input');
             inp?.focus();
             inp?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }, { cls: 'btn-sm' }),
+          el('a', {
+            className: 'btn btn-sm',
+            text: ex.liTerms,
+            attrs: { href: termsHref, 'data-testid': 'paywall-terms-link', ...externalLinkAttrs },
+          }),
         ),
       ),
     );
@@ -268,6 +300,32 @@ export function renderExportPanel(opts: ExportPanelOptions): HTMLElement {
       el('div', { className: 'callout callout-editorial small' }, el('strong', { text: ex.liFree }), el('p', { text: ex.liFreeB })),
     );
   }
+
+  licSec.appendChild(
+    el(
+      'div',
+      { className: 'row-wrap' },
+      indieCheckoutUrl
+        ? el('a', {
+            className: 'btn btn-sm btn-primary',
+            text: ex.liBuyIndie,
+            attrs: { href: indieCheckoutUrl, target: '_blank', rel: 'noopener noreferrer', 'data-testid': 'checkout-indie-link' },
+          })
+        : null,
+      studioCheckoutUrl
+        ? el('a', {
+            className: 'btn btn-sm',
+            text: ex.liBuyStudio,
+            attrs: { href: studioCheckoutUrl, target: '_blank', rel: 'noopener noreferrer', 'data-testid': 'checkout-studio-link' },
+          })
+        : null,
+      el('a', {
+        className: 'btn btn-sm',
+        text: ex.liTerms,
+        attrs: { href: termsHref, 'data-testid': 'license-terms-link', ...externalLinkAttrs },
+      }),
+    ),
+  );
 
   const keyInput = el('input', {
     id: 'license-key-input',

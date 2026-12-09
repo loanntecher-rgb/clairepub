@@ -6,8 +6,11 @@ import {
   clearStoredLicense,
   DEFAULT_LICENSE_PUBLIC_KEY_JWK,
   getLicenseCapabilities,
+  isPlaceholderLicenseKey,
   loadStoredLicense,
+  PLACEHOLDER_LICENSE_PUBLIC_KEY_X,
   saveLicenseKey,
+  TRUSTED_LICENSE_PUBLIC_KEYS,
   verifyLicenseKey,
 } from './license';
 import { buildOnix196Export, createDefaultA11yMetadata } from './onix-crosswalk';
@@ -34,6 +37,9 @@ export {
   clearStoredLicense,
   getLicenseCapabilities,
   DEFAULT_LICENSE_PUBLIC_KEY_JWK,
+  PLACEHOLDER_LICENSE_PUBLIC_KEY_X,
+  TRUSTED_LICENSE_PUBLIC_KEYS,
+  isPlaceholderLicenseKey,
 };
 
 /**

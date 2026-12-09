@@ -4,12 +4,12 @@
  *
  * Usage:
  *   1) Generate a production Ed25519 keypair:
- *      node scripts/keygen-license.mjs generate [--out-private ./clairepub-ed25519.key]
+ *      node scripts/keygen-license.mjs generate [--out-private ./clairepub-ed25519.key] [--out-public ./public-jwk.json]
  *
  *      - Copy the printed Public JWK into `DEFAULT_LICENSE_PUBLIC_KEY_JWK`
  *        in `src/metadata/license.ts`.
  *      - Store the PKCS#8 Base64 private key offline (chmod 600) and/or upload it
- *        to Cloudflare via: `wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64`.
+ *        to Cloudflare via: `wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64 --config wrangler.webhook.jsonc`.
  *      - NEVER commit the private key to Git!
  *
  *   2) Sign an offline license key (solidarity 0 EUR, indie, or studio):
@@ -30,18 +30,21 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import process from 'node:process';
 
+const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
+const ED25519_SIGNATURE_BYTES = 64;
+
 function printHelp() {
   console.log(`ClairEPUB — Offline Ed25519 License Keygen (Node.js 22+, zero dependencies)
 
 Commands:
-  generate [--out-private <file>]
+  generate [--out-private <file>] [--out-public <file>]
       Generate a new Ed25519 keypair (Public JWK for client + PKCS#8 Base64 private key).
 
   sign --private-key <b64-or-file> --tier <indie|studio> [--seats <n>] [--id <id>] [--holder <name>]
       Sign an offline CLAIR-<payload>.<signature> license key and self-verify it.
 
   verify --public-key <jwk-json-or-file> --key <CLAIR-...>
-      Verify a CLAIR-... license key offline and print its decoded JSON payload.
+      Verify a CLAIR-... license key offline (signature + schema) and print its decoded JSON payload.
 `);
 }
 
@@ -89,6 +92,29 @@ function fromBase64Url(input) {
   return Buffer.from(padded, 'base64');
 }
 
+function validateLicensePayload(parsed) {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return 'Payload must be a JSON object.';
+  }
+  const { tier, seats, issuedAt, id, holder } = parsed;
+  if (tier !== 'indie' && tier !== 'studio') {
+    return 'Invalid payload.tier (expected "indie" or "studio").';
+  }
+  if (typeof seats !== 'number' || !Number.isInteger(seats) || seats < 1 || seats > 10000) {
+    return 'Invalid payload.seats (expected integer between 1 and 10000).';
+  }
+  if (typeof issuedAt !== 'string' || issuedAt.trim().length === 0 || Number.isNaN(Date.parse(issuedAt))) {
+    return 'Invalid payload.issuedAt (expected valid ISO-8601 date string).';
+  }
+  if (typeof id !== 'string' || id.trim().length === 0) {
+    return 'Invalid payload.id (expected non-empty string).';
+  }
+  if (holder !== undefined && (typeof holder !== 'string' || holder.trim().length === 0)) {
+    return 'Invalid payload.holder (expected non-empty string when present).';
+  }
+  return null;
+}
+
 function cmdGenerate(flags) {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const publicJwk = {
@@ -106,12 +132,17 @@ function cmdGenerate(flags) {
     console.log(`Saved PKCS#8 private key (mode 0600) to: ${flags['out-private']}`);
   }
 
+  if (flags['out-public']) {
+    fs.writeFileSync(flags['out-public'], `${JSON.stringify(publicJwk, null, 2)}\n`, 'utf8');
+    console.log(`Saved Public JWK to: ${flags['out-public']}`);
+  }
+
   console.log('\n=== PUBLIC KEY JWK (paste into src/metadata/license.ts) ===');
   console.log(JSON.stringify(publicJwk, null, 2));
 
   if (!flags['out-private']) {
     console.log(
-      '\n=== PRIVATE KEY PKCS#8 BASE64 (keep offline / wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64) ===',
+      '\n=== PRIVATE KEY PKCS#8 BASE64 (keep offline / wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64 --config wrangler.webhook.jsonc) ===',
     );
     console.log(privatePkcs8B64);
   }
@@ -144,8 +175,13 @@ function cmdSign(flags) {
     payload.holder = flags['holder'].trim();
   }
 
+  const cleanedPrivate = rawPrivate
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, '')
+    .replace(/-----END [A-Z0-9 ]+-----/g, '')
+    .replace(/\s+/g, '');
+
   const privateKey = crypto.createPrivateKey({
-    key: Buffer.from(rawPrivate.replace(/\s+/g, ''), 'base64'),
+    key: Buffer.from(cleanedPrivate, 'base64'),
     format: 'der',
     type: 'pkcs8',
   });
@@ -184,8 +220,34 @@ function cmdVerify(flags) {
   }
 
   const [payloadB64Url, sigB64Url, extra] = key.slice('CLAIR-'.length).split('.');
-  if (!payloadB64Url || !sigB64Url || extra !== undefined) {
+  if (
+    !payloadB64Url ||
+    !sigB64Url ||
+    extra !== undefined ||
+    !BASE64URL_RE.test(payloadB64Url) ||
+    !BASE64URL_RE.test(sigB64Url)
+  ) {
     console.error('Invalid format: expected CLAIR-<payload>.<signature>.');
+    process.exit(1);
+  }
+
+  const sigBytes = fromBase64Url(sigB64Url);
+  if (sigBytes.byteLength !== ED25519_SIGNATURE_BYTES) {
+    console.error(`INVALID SIGNATURE: expected ${ED25519_SIGNATURE_BYTES} bytes, got ${sigBytes.byteLength}.`);
+    process.exit(1);
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(fromBase64Url(payloadB64Url).toString('utf8'));
+  } catch {
+    console.error('MALFORMED PAYLOAD: invalid JSON.');
+    process.exit(1);
+  }
+
+  const schemaError = validateLicensePayload(payload);
+  if (schemaError) {
+    console.error(`MALFORMED PAYLOAD: ${schemaError}`);
     process.exit(1);
   }
 
@@ -198,7 +260,7 @@ function cmdVerify(flags) {
     null,
     Buffer.from(payloadB64Url, 'utf8'),
     publicKey,
-    fromBase64Url(sigB64Url),
+    sigBytes,
   );
 
   if (!valid) {
@@ -206,7 +268,6 @@ function cmdVerify(flags) {
     process.exit(1);
   }
 
-  const payload = JSON.parse(fromBase64Url(payloadB64Url).toString('utf8'));
   console.log('VALID LICENSE');
   console.log(JSON.stringify(payload, null, 2));
 }

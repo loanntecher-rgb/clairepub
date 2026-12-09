@@ -49,8 +49,15 @@ function bytesToBase64Url(bytes: Uint8Array): string {
     .replace(/=+$/g, '');
 }
 
+const MAX_WEBHOOK_BODY_BYTES = 256 * 1024;
+const STUDIO_NAME_RE =
+  /(?:^|[^\p{L}\p{N}])(?:studio|[eé]diteur|publisher)(?:$|[^\p{L}\p{N}])/iu;
+
 function base64ToArrayBuffer(b64: string): ArrayBuffer {
-  const cleaned = b64.replace(/\s+/g, '');
+  const cleaned = b64
+    .replace(/-----BEGIN [A-Z0-9 ]+-----/g, '')
+    .replace(/-----END [A-Z0-9 ]+-----/g, '')
+    .replace(/\s+/g, '');
   const binary = globalThis.atob(cleaned);
   const buffer = new ArrayBuffer(binary.length);
   const view = new Uint8Array(buffer);
@@ -154,22 +161,35 @@ export async function signLicensePayloadPkcs8(
   return `CLAIR-${payloadB64Url}.${sigB64Url}`;
 }
 
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0
+    ? value.trim()
+    : undefined;
+}
+
 function resolveLicensePayload(
   event: CreemCheckoutCompletedEvent,
   env: LicenseWebhookEnv,
 ): LicensePayload {
-  const obj = event.object ?? {};
-  const meta = obj.metadata ?? {};
-  const productId = obj.product?.id ?? obj.order?.product ?? '';
+  const obj =
+    typeof event.object === 'object' && event.object !== null && !Array.isArray(event.object)
+      ? event.object
+      : {};
+  const meta =
+    typeof obj.metadata === 'object' && obj.metadata !== null && !Array.isArray(obj.metadata)
+      ? obj.metadata
+      : {};
+  const productId =
+    nonEmptyString(obj.product?.id) ?? nonEmptyString(obj.order?.product) ?? '';
 
   const explicitTier = meta['tier'];
+  const productName = nonEmptyString(obj.product?.name);
   const isStudio =
     explicitTier === 'studio' ||
     (typeof env.CREEM_STUDIO_PRODUCT_ID === 'string' &&
       env.CREEM_STUDIO_PRODUCT_ID.length > 0 &&
       productId === env.CREEM_STUDIO_PRODUCT_ID) ||
-    (typeof obj.product?.name === 'string' &&
-      /\bstudio|editeur|éditeur|publisher\b/i.test(obj.product.name));
+    (productName !== undefined && STUDIO_NAME_RE.test(productName));
 
   const tier: LicensePayload['tier'] = isStudio ? 'studio' : 'indie';
   const explicitSeats = meta['seats'];
@@ -184,13 +204,13 @@ function resolveLicensePayload(
         : 1;
 
   const id =
-    obj.order?.id?.trim() ||
-    obj.id?.trim() ||
-    event.id?.trim() ||
+    nonEmptyString(obj.order?.id) ??
+    nonEmptyString(obj.id) ??
+    nonEmptyString(event.id) ??
     `creem-${Date.now()}`;
 
   const holder =
-    obj.customer?.email?.trim() || obj.customer?.name?.trim() || undefined;
+    nonEmptyString(obj.customer?.email) ?? nonEmptyString(obj.customer?.name);
 
   const payload: LicensePayload = {
     tier,
@@ -204,12 +224,17 @@ function resolveLicensePayload(
   return payload;
 }
 
-function jsonResponse(body: Record<string, unknown>, status: number): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
+      ...extraHeaders,
     },
   });
 }
@@ -223,14 +248,30 @@ export async function handleCreemWebhook(
   env: LicenseWebhookEnv,
 ): Promise<Response> {
   if (request.method !== 'POST') {
-    return jsonResponse({ ok: false, error: 'method-not-allowed' }, 405);
+    return jsonResponse(
+      { ok: false, error: 'method-not-allowed' },
+      405,
+      { allow: 'POST' },
+    );
   }
 
   if (!env.CREEM_WEBHOOK_SECRET || !env.ED25519_PRIVATE_KEY_PKCS8_B64) {
     return jsonResponse({ ok: false, error: 'worker-not-configured' }, 500);
   }
 
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredLength = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BODY_BYTES) {
+      return jsonResponse({ ok: false, error: 'payload-too-large' }, 413);
+    }
+  }
+
   const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_WEBHOOK_BODY_BYTES) {
+    return jsonResponse({ ok: false, error: 'payload-too-large' }, 413);
+  }
+
   const signature = request.headers.get('creem-signature');
   const signatureValid = await verifyCreemSignature(
     rawBody,
@@ -242,12 +283,18 @@ export async function handleCreemWebhook(
     return jsonResponse({ ok: false, error: 'invalid-signature' }, 401);
   }
 
-  let event: CreemCheckoutCompletedEvent;
+  let parsed: unknown;
   try {
-    event = JSON.parse(rawBody) as CreemCheckoutCompletedEvent;
+    parsed = JSON.parse(rawBody);
   } catch {
     return jsonResponse({ ok: false, error: 'invalid-json' }, 400);
   }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return jsonResponse({ ok: false, error: 'invalid-json' }, 400);
+  }
+
+  const event = parsed as CreemCheckoutCompletedEvent;
 
   if (event.eventType !== 'checkout.completed') {
     return jsonResponse(

@@ -46,8 +46,11 @@ jobs:
       - name: Unit tests (Vitest + corpus)
         run: npm test
 
-      - name: Production build (Vite MPA — 7 routes)
+      - name: Production build (Vite MPA — 7 routes + 404.html)
         run: npm run build
+
+      - name: Run production preflight check
+        run: npm run check:prod
 
       - name: Verify MPA per-page (< 95 KiB / < 50 KiB gz) & total dist/ (< 160 KiB gz) budgets
         run: |
@@ -65,6 +68,7 @@ jobs:
 
             const pages = [
               { route: "/", html: "index.html", limitKiB: 95 },
+              { route: "/404.html", html: "404.html", limitKiB: 50 },
               { route: "/onix-196/", html: "onix-196/index.html", limitKiB: 50 },
               { route: "/en/onix-196/", html: "en/onix-196/index.html", limitKiB: 50 },
               { route: "/verificateur-epub-eaa/", html: "verificateur-epub-eaa/index.html", limitKiB: 50 },

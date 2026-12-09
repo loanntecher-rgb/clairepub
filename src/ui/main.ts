@@ -39,7 +39,16 @@ import type {
 } from '../types/epub.ts';
 import { renderAltStudio, syncAltDraftsFromArchive, type AltStudioState } from './alt-studio.ts';
 import { renderAuditPanel, type AuditPanelState } from './audit-panel.ts';
-import { badge, BlobUrlTracker, btn, downloadBinaryFile, el, slugifyFilename } from './dom.ts';
+import {
+  badge,
+  BlobUrlTracker,
+  btn,
+  downloadBinaryFile,
+  el,
+  isExternalBaseUrl,
+  slugifyFilename,
+  withBase,
+} from './dom.ts';
 import { formatDropzoneError, renderDropzone } from './dropzone.ts';
 import { createInitialArcomDraft, renderExportPanel } from './export-panel.ts';
 import { cloneA11yMetadata, renderMetadataPanel } from './metadata-panel.ts';
@@ -449,6 +458,9 @@ function renderWorkbench(): HTMLElement {
 function renderFooter(): HTMLElement {
   const m = getMessages(state.locale).m;
   const isEn = state.locale === 'en';
+  const externalLinkAttrs = isExternalBaseUrl()
+    ? { target: '_blank', rel: 'noopener' }
+    : {};
   return el(
     'footer',
     { className: 'app-footer' },
@@ -461,25 +473,34 @@ function renderFooter(): HTMLElement {
         el('a', {
           className: 'footer-link',
           text: m.navHome,
-          attrs: { href: '/', 'aria-current': 'page', 'data-testid': 'footer-home-link' },
+          attrs: { href: withBase('/'), 'aria-current': 'page', 'data-testid': 'footer-home-link', ...externalLinkAttrs },
         }),
         el('a', {
           className: 'footer-link',
           text: m.navOnix,
-          attrs: { href: isEn ? '/en/onix-196/' : '/onix-196/', 'data-testid': 'footer-onix-link' },
+          attrs: {
+            href: withBase(isEn ? '/en/onix-196/' : '/onix-196/'),
+            'data-testid': 'footer-onix-link',
+            ...externalLinkAttrs,
+          },
         }),
         el('a', {
           className: 'footer-link',
           text: m.navEaa,
           attrs: {
-            href: isEn ? '/en/epub-accessibility-checker/' : '/verificateur-epub-eaa/',
+            href: withBase(isEn ? '/en/epub-accessibility-checker/' : '/verificateur-epub-eaa/'),
             'data-testid': 'footer-eaa-link',
+            ...externalLinkAttrs,
           },
         }),
         el('a', {
           className: 'footer-link',
           text: m.navLegal,
-          attrs: { href: isEn ? '/en/legal/' : '/legal/', 'data-testid': 'footer-legal-link' },
+          attrs: {
+            href: withBase(isEn ? '/en/legal/' : '/legal/'),
+            'data-testid': 'footer-legal-link',
+            ...externalLinkAttrs,
+          },
         }),
       ),
       el('p', { className: 'footer-meta', text: m.foot }),
@@ -525,9 +546,13 @@ async function bootstrap(): Promise<void> {
     // Keep default free tier if Web Crypto / storage unavailable.
   }
 
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  if (
+    import.meta.env.PROD &&
+    'serviceWorker' in navigator &&
+    /^https?:$/.test(window.location.protocol)
+  ) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register(withBase('/sw.js')).catch(() => {});
     });
   }
 }

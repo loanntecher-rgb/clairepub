@@ -1,0 +1,55 @@
+name: Uptime & Security Header Check — ClairEPUB
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Verify HTTP 200 MPA routes & 404 handling
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live routes
+        env:
+          PROD_URL: ${{ vars.CLAIREPUB_PROD_URL }}
+          DEFAULT_PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          BASE_URL="${PROD_URL:-$DEFAULT_PAGES_URL}"
+          BASE_URL="${BASE_URL%/}"
+          echo "Checking ClairEPUB at: ${BASE_URL}"
+
+          for route in "/" "/onix-196/" "/en/onix-196/" "/verificateur-epub-eaa/" "/en/epub-accessibility-checker/" "/legal/" "/en/legal/"; do
+            target="${BASE_URL}${route}"
+            code=$(curl -sS -L -o /tmp/clairepub-page.html -w "%{http_code}" "${target}")
+            echo "GET ${target} -> HTTP ${code}"
+            if [ "${code}" -ne 200 ]; then
+              echo "::error::Expected HTTP 200 for ${target}, got ${code}"
+              exit 1
+            fi
+            if ! grep -q "ClairEPUB" /tmp/clairepub-page.html; then
+              echo "::error::Expected ClairEPUB marker in response for ${target}"
+              exit 1
+            fi
+          done
+
+          not_found_code=$(curl -sS -o /dev/null -w "%{http_code}" "${BASE_URL}/__uptime_404_check__")
+          echo "GET ${BASE_URL}/__uptime_404_check__ -> HTTP ${not_found_code}"
+          if [ "${not_found_code}" -ne 404 ]; then
+            echo "::error::Expected HTTP 404 for unknown route, got ${not_found_code}"
+            exit 1
+          fi
+
+          if [ -n "${PROD_URL}" ]; then
+            headers=$(curl -sS -I "${BASE_URL}/")
+            echo "${headers}" | grep -iq "^content-security-policy:" || { echo "::error::Missing Content-Security-Policy header on ${BASE_URL}/"; exit 1; }
+            echo "${headers}" | grep -iq "^x-content-type-options:.*nosniff" || { echo "::error::Missing X-Content-Type-Options: nosniff header"; exit 1; }
+            echo "${headers}" | grep -iq "^x-frame-options:.*DENY" || { echo "::error::Missing X-Frame-Options: DENY header"; exit 1; }
+            echo "Production security headers verified."
+          else
+            echo "::notice::CLAIREPUB_PROD_URL variable not set; checked GitHub Pages fallback (${DEFAULT_PAGES_URL}). Configure CLAIREPUB_PROD_URL after Cloudflare Workers deploy to also verify Cloudflare _headers."
+          fi

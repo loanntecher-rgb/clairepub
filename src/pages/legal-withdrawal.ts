@@ -45,7 +45,7 @@ const COPY = {
     errEmail: 'Veuillez saisir une adresse e-mail valide.',
     receiptTitle: 'Récépissé de demande de rétractation (support durable)',
     receiptNote:
-      'Conservez ce récépissé horodaté et transmettez la notification à retractation@clairepub.com via le bouton e-mail pré-rempli ou par copie. Aucune donnée n’a été envoyée à un serveur tiers depuis cette page.',
+      `Conservez ce récépissé horodaté et transmettez la notification à ${WITHDRAWAL_EMAIL} via le bouton e-mail pré-rempli ou par copie. Aucune donnée n’a été envoyée à un serveur tiers depuis cette page.`,
     dlTxt: 'Télécharger le récépissé (.txt)',
     dlHtml: 'Télécharger le récépissé (.html imprimable)',
     sendMail: 'Envoyer par e-mail pré-rempli',
@@ -100,7 +100,7 @@ const COPY = {
     errEmail: 'Please enter a valid email address.',
     receiptTitle: 'Withdrawal Acknowledgement Receipt (Durable Medium)',
     receiptNote:
-      'Keep this timestamped receipt for your records and transmit the notice to retractation@clairepub.com using the pre-filled email button or by copying the text. No data was sent to any third-party server from this page.',
+      `Keep this timestamped receipt for your records and transmit the notice to ${WITHDRAWAL_EMAIL} using the pre-filled email button or by copying the text. No data was sent to any third-party server from this page.`,
     dlTxt: 'Download receipt (.txt)',
     dlHtml: 'Download printable receipt (.html)',
     sendMail: 'Send pre-filled email',
@@ -482,6 +482,20 @@ function bootstrapLegalWithdrawal(): void {
       ),
     );
   };
+
+  const openFromHash = () => {
+    const hash = window.location.hash;
+    if (hash === '#retractation' || hash === '#withdrawal') {
+      if (!isOpen) {
+        isOpen = true;
+        errorText = null;
+        renderWidget();
+      }
+      nameInput.focus();
+    }
+  };
+
+  window.addEventListener('hashchange', openFromHash);
 
   renderWidget();
 }

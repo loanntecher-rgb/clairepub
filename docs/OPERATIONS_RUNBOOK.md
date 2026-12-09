@@ -5,17 +5,41 @@
 
 ---
 
+## Checklist Passage en Production (5 min)
+
+Toutes les vérifications techniques, en-têtes CSP (`public/_headers`), page `404.html`, CI/CD, Dependabot, monitoring uptime et `wrangler.webhook.jsonc` sont déjà prêts dans le dépôt. Pour ouvrir les ventes sur vos propres comptes :
+
+1. **Clé Ed25519 personnelle (1 min)** : sur votre poste local (hors Git), exécuter :
+   ```bash
+   node scripts/keygen-license.mjs generate \
+     --out-private ~/clairepub-ed25519.key \
+     --out-public /tmp/clairepub-public-jwk.json
+   ```
+   Copier le JWK public dans `DEFAULT_LICENSE_PUBLIC_KEY_JWK` de `src/metadata/license.ts` et conserver `~/clairepub-ed25519.key` hors ligne (KeePassXC / Bitwarden).
+2. **Mentions légales & e-mails réels (1 min)** : renseigner votre identité réelle (EI / SIREN / SIRET / adresse pro) et vos adresses e-mail routées (`contact@`, `retractation@`, `solidaire@`) dans `legal/index.html`, `en/legal/index.html` et `src/pages/legal-withdrawal.ts` (vérifier que la boîte de réception de `retractation@` reçoit bien un e-mail de test avant toute vente).
+3. **Preflight strict & déploiement Cloudflare 0 € (2 min)** :
+   ```bash
+   npm run build && npm run check:prod -- --strict-live
+   npx wrangler login
+   npx wrangler deploy
+   ```
+4. **Paiements Creem (0 € fixe) & Worker webhook (1 min)** : créer les produits Indie (39 €) & Studio (99 €), déployer `npx wrangler deploy --config wrangler.webhook.jsonc` et charger les secrets (`CREEM_WEBHOOK_SECRET`, `ED25519_PRIVATE_KEY_PKCS8_B64`, `CREEM_STUDIO_PRODUCT_ID`). Optionnel : définir `VITE_CHECKOUT_INDIE_URL` / `VITE_CHECKOUT_STUDIO_URL` au build et `CLAIREPUB_PROD_URL` dans les variables GitHub Actions pour `.github/workflows/uptime.yml`.
+5. **Aperçu HTTPS public déjà disponible à 0 €** : le workflow `.github/workflows/deploy-pages.yml` publie automatiquement un miroir interactif complet sur **GitHub Pages** (`https://loanntecher-rgb.github.io/clairepub/`), pratique pour partager un lien de démonstration aux éditeurs pilotes dès le Jour 0.
+
+---
+
 ## Vue d'ensemble des coûts & architecture 0 €
 
 | Poste | Phase 0 (avant 1re vente) | Phase 1 (dès la 1re vente encaissée) |
 |---|---:|---:|
 | **Hébergement statique + CDN + HTTPS** (Cloudflare Workers Static Assets, usage commercial autorisé) | **0 €** | **0 €** (bande passante statique illimitée) |
+| **Aperçu HTTPS public & CI/CD** (GitHub Pages + Actions + Dependabot) | **0 €** | **0 €** |
 | **Base de données / Auth / Analytics tiers** | **0 €** (aucun) | **0 €** (licences Ed25519 hors-ligne) |
 | **Nom de domaine + DNS + Email Routing** | **0 €** (`clairepub.workers.dev`) | **~10 €/an** (Cloudflare Registrar au prix coûtant, WHOIS + Email Routing inclus) |
 | **Boîte e-mail support** | **0 €** (Proton Mail / Tuta dédiée) | **0 €** (redirection `contact@domaine` via Cloudflare Email Routing) |
 | **Paiements & TVA mondiale (MoR)** | **0 € fixe** (**Creem** : 3,9 % + 0,40 $ TTC) | **0 € fixe** (Creem + option **Paddle** hors UE = 0 DES) |
 | **Statut Micro-entreprise (INPI) + Plateforme Agréée (PA)** | **0 €** (Guichet Unique INPI + Indy/Abby/Tiime PA gratuite) | **0 € fixe** (URSSAF BNC 25,8 % uniquement sur CA encaissé) |
-| **CI/CD & Monitoring disponibilité** | **0 €** (GitHub Actions + Dependabot) | **0 €** |
+| **CI/CD & Monitoring disponibilité** | **0 €** (GitHub Actions `.github/workflows/uptime.yml` + Dependabot) | **0 €** |
 
 ---
 
@@ -28,11 +52,14 @@ Prérequis : Node.js ≥ 22, compte Cloudflare gratuit (**aucune carte bancaire 
 Depuis `/home/antigravity/clairepub` :
 
 ```bash
-# 1. Vérifier les dépendances, le typage, les tests unitaires et le build MPA
+# 1. Vérifier les dépendances, le typage, les tests unitaires, le build MPA et le preflight
 npm ci --no-audit --no-fund
 npm run typecheck
 npm test
 npm run build
+npm run check:prod
+# Avant d'ouvrir les ventes commerciales, vérifier le mode strict :
+# npm run check:prod -- --strict-live
 
 # 2. (Optionnel mais recommandé avant mise en prod) Vérifier E2E, @axe-core et sobriété
 npm run test:e2e
@@ -40,50 +67,32 @@ npm run test:e2e
 # 3. Authentification Cloudflare (première fois uniquement)
 npx wrangler login
 
-# 4. Déploiement en production (lit wrangler.jsonc → ./dist)
+# 4. Déploiement en production (lit wrangler.jsonc → ./dist + _headers + 404.html)
 npx wrangler deploy
 ```
 
-### 1.2 Vérification post-déploiement des routes MPA
+> **Note technique Cloudflare (`wrangler preview` vs `wrangler deploy`)** : les URLs temporaires `wrangler preview` peuvent ignorer `not_found_handling: "404-page"` et les règles `_headers` sur les réponses 404. Vérifiez toujours `404.html` et les en-têtes `Content-Security-Policy` sur le déploiement réel (`npx wrangler deploy`) ou localement via `npx wrangler dev`.
 
-Après `npx wrangler deploy`, vérifier HTTP `200` et le `<title>` propre de chaque route statique :
+### 1.2 Vérification post-déploiement des routes MPA & en-têtes sécurité
+
+Après `npx wrangler deploy`, vérifier HTTP `200`, les en-têtes CSP (`curl -I`) et le `<title>` propre de chaque route statique :
 - `/` (atelier EPUB 3 principal)
 - `/onix-196/` et `/en/onix-196/` (générateur autonome ONIX 196 + Schema.org OPF + Display Guide 2.1)
 - `/verificateur-epub-eaa/` et `/en/epub-accessibility-checker/` (page d'entrée SEO & guide 22 règles)
 - `/legal/` et `/en/legal/` (mentions légales EI, vie privée 0 cookie, CGV, bouton de rétractation en ligne)
-- `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`
+- `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, et une URL inexistante (`/__404_check__` → HTTP `404` avec la page bilingue `404.html`)
 
 ### 1.3 Passage au domaine propre autofinancé (après la 1re vente)
 
 1. **Achat au prix coûtant** : dans le tableau de bord Cloudflare → *Domain Registration → Register Domains*, acheter un domaine (`.com` ~10–11 $/an ou `.eu`/`.fr` équivalent ; WHOIS privacy et DNSSEC inclus).
 2. **Rattachement au Worker** : *Workers & Pages → `clairepub` → Settings → Domains & Routes → Add Custom Domain* (certificat TLS automatique, redirection HTTPS forcée).
-3. **Mettre à jour les URLs canoniques** : remplacer le domaine par défaut dans `public/sitemap.xml`, `public/robots.txt`, les balises `canonical`/`hreflang` des pages HTML et les liens de support sur `/legal/` et `/en/legal/`, puis relancer `npm run build && npx wrangler deploy`.
-4. **Cloudflare Email Routing gratuit** : dans *Domaine → Email → Email Routing*, créer `contact@votre-domaine` redirigé vers votre boîte gratuite dédiée (Proton Mail / Tuta) pour la réception à 0 €. *(Rappel : Cloudflare Email Routing est gratuit pour recevoir ; pour répondre avec votre adresse personnalisée, configurer un alias SMTP sortant gratuit type Brevo Free ou répondre depuis la boîte support transparente).*
+3. **Mettre à jour les URLs canoniques** : remplacer le domaine par défaut dans `public/sitemap.xml`, `public/robots.txt`, les balises `canonical`/`hreflang`/`og:url` des pages HTML et les liens de support sur `/legal/` et `/en/legal/`, puis relancer `npm run build && npm run check:prod -- --strict-live && npx wrangler deploy`.
+4. **Cloudflare Email Routing gratuit** : dans *Domaine → Email → Email Routing*, créer `contact@`, `retractation@` et `solidaire@` redirigés vers votre boîte gratuite dédiée (Proton Mail / Tuta) pour la réception à 0 €, et tester l'envoi effectif vers `retractation@` avant toute vente. *(Rappel : Cloudflare Email Routing est gratuit pour recevoir ; pour répondre avec votre adresse personnalisée, configurer un alias SMTP sortant gratuit type Brevo Free ou répondre depuis la boîte support transparente).*
 
-### 1.4 Monitoring de disponibilité souverain à 0 € (GitHub Actions)
+### 1.4 Monitoring de disponibilité souverain & Dependabot à 0 € (déjà inclus)
 
-Pour surveiller la disponibilité 24/7 sans service tiers payant ni dépendance fragile, ajouter un workflow `.github/workflows/uptime.yml` (cron toutes les 2 heures) qui vérifie HTTP `200` et la présence du marqueur `ClairEPUB` sur `/` et `/onix-196/` (GitHub envoie automatiquement un e-mail en cas d'échec du job) :
-
-```yaml
-name: Uptime Check — ClairEPUB
-on:
-  schedule:
-    - cron: '0 */2 * * *'
-  workflow_dispatch:
-jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check production routes
-        run: |
-          for path in "/" "/onix-196/" "/en/onix-196/" "/verificateur-epub-eaa/" "/legal/"; do
-            code=$(curl -sS -o /tmp/page.html -w "%{http_code}" "https://VOTRE_DOMAINE${path}")
-            test "$code" -eq 200
-            grep -q "ClairEPUB" /tmp/page.html
-          done
-```
-
-Activer également **Dependabot** (`Settings → Code security → Dependabot version updates` pour `npm` et `github-actions`, fréquence hebdomadaire ou mensuelle).
+- **`.github/workflows/uptime.yml`** : vérifie toutes les 6 h (et manuellement via `workflow_dispatch`) HTTP `200` + marqueur `ClairEPUB` sur les 7 routes MPA et HTTP `404` sur une route inexistante. Définir la variable de dépôt GitHub `CLAIREPUB_PROD_URL` (ex. `https://clairepub.com`) pour activer en plus la vérification des en-têtes `Content-Security-Policy`, `X-Content-Type-Options` et `X-Frame-Options` (à défaut, le workflow teste automatiquement le miroir GitHub Pages).
+- **`.github/dependabot.yml`** : déjà configuré (fréquence mensuelle pour `npm` et `github-actions`).
 
 ---
 
@@ -153,14 +162,16 @@ Une fois votre **nom de domaine propre** actif avec toutes les pages légales co
 Depuis `/home/antigravity/clairepub` :
 
 ```bash
-# 1. Générer la paire Ed25519 (la clé privée est écrite en mode 0600)
-node scripts/keygen-license.mjs generate --out-private ./clairepub-ed25519.key
+# 1. Générer la paire Ed25519 (la clé privée est écrite en mode 0600, JWK public exporté)
+node scripts/keygen-license.mjs generate \
+  --out-private ~/clairepub-ed25519.key \
+  --out-public /tmp/clairepub-public-jwk.json
 ```
 
-2. **Installer la clé publique dans l'app** : copier le JSON **Public Key JWK** affiché dans `DEFAULT_LICENSE_PUBLIC_KEY_JWK` de `src/metadata/license.ts`, puis reconstruire et déployer (`npm test && npm run build && npx wrangler deploy`).
+2. **Installer la clé publique dans l'app** : copier le JSON **Public Key JWK** affiché dans `DEFAULT_LICENSE_PUBLIC_KEY_JWK` de `src/metadata/license.ts`, puis reconstruire et déployer (`npm test && npm run build && npm run check:prod -- --strict-live && npx wrangler deploy`).
 3. **Protéger la clé privée hors Git** :
-   - `.gitignore` bloque déjà `*.key`, `*.pem`, `*.private.json` et `.env*`.
-   - Déplacer `./clairepub-ed25519.key` hors du dossier du dépôt, dans un gestionnaire de mots de passe chiffré (ex. KeePassXC / Bitwarden) + sauvegarde chiffrée hors-ligne.
+   - `.gitignore` bloque déjà `*.key`, `*.pem`, `*.private.json`, `.env*` et `.dev.vars*`.
+   - Conserver `~/clairepub-ed25519.key` hors du dossier du dépôt, dans un gestionnaire de mots de passe chiffré (ex. KeePassXC / Bitwarden) + sauvegarde chiffrée hors-ligne.
    - Ne **jamais** coller la clé privée dans un prompt, une issue GitHub, un e-mail ou un fichier suivi par Git.
 
 ### 4.2 Émettre manuellement une licence solidaire 0 € (ou pilote / commande directe)
@@ -168,15 +179,15 @@ node scripts/keygen-license.mjs generate --out-private ./clairepub-ed25519.key
 ```bash
 # Émettre une licence Éditeur/Studio solidaire (5 postes, 0 €)
 node scripts/keygen-license.mjs sign \
-  --private-key /chemin/sur/clairepub-ed25519.key \
+  --private-key ~/clairepub-ed25519.key \
   --tier studio \
   --seats 5 \
   --id "SOLIDAIRE-2027-001" \
   --holder "Bibliothèque Adaptée Exemple"
 
-# Vérifier immédiatement la clé générée avant envoi
+# Vérifier immédiatement la clé générée avant envoi (signature 64 o + schéma)
 node scripts/keygen-license.mjs verify \
-  --public-key /chemin/sur/public-jwk.json \
+  --public-key /tmp/clairepub-public-jwk.json \
   --key "CLAIR-..."
 ```
 
@@ -184,26 +195,18 @@ node scripts/keygen-license.mjs verify \
 
 ### 4.3 Déployer le Worker webhook Creem (`src/worker/license-webhook.ts`)
 
-Le Worker `src/worker/license-webhook.ts` vérifie la signature HMAC-SHA256 (`creem-signature`) en temps constant, traite `checkout.completed`, déduit le `tier` (`indie` 1 poste vs `studio` 5 postes via `metadata.tier`, `CREEM_STUDIO_PRODUCT_ID` ou nom du produit) et retourne `{ ok: true, licenseKey, payload }` sans aucune base de données.
+Le Worker `src/worker/license-webhook.ts` vérifie la signature HMAC-SHA256 (`creem-signature`) en temps constant, limite la charge utile à 256 KiB, traite `checkout.completed`, déduit le `tier` (`indie` 1 poste vs `studio` 5 postes via `metadata.tier`, `CREEM_STUDIO_PRODUCT_ID` ou nom du produit) et retourne `{ ok: true, licenseKey, payload }` sans aucune base de données. Sa configuration **`wrangler.webhook.jsonc`** est déjà committée à la racine du dépôt.
 
-1. Créer un fichier dédié (ex. `wrangler.webhook.jsonc` hors assets statiques) :
-   ```jsonc
-   {
-     "name": "clairepub-license-webhook",
-     "main": "src/worker/license-webhook.ts",
-     "compatibility_date": "2026-12-01"
-   }
-   ```
-2. Déployer le Worker webhook et charger les secrets (jamais en clair dans le dépôt) :
+1. Déployer le Worker webhook et charger les secrets (jamais en clair dans le dépôt) :
    ```bash
    npx wrangler deploy --config wrangler.webhook.jsonc
    npx wrangler secret put CREEM_WEBHOOK_SECRET --config wrangler.webhook.jsonc
    npx wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64 --config wrangler.webhook.jsonc
    npx wrangler secret put CREEM_STUDIO_PRODUCT_ID --config wrangler.webhook.jsonc
    ```
-   *(Pour `ED25519_PRIVATE_KEY_PKCS8_B64`, coller le contenu exact de `clairepub-ed25519.key`.)*
-3. Dans **Creem → Developers → Webhooks**, enregistrer l'URL HTTPS `https://clairepub-license-webhook.<votre-sous-domaine>.workers.dev` pour l'événement `checkout.completed`.
-4. **Livraison de la clé au client** :
+   *(Pour `ED25519_PRIVATE_KEY_PKCS8_B64`, coller le contenu exact de `clairepub-ed25519.key` — format brut Base64 PKCS#8 ou PEM accepté.)*
+2. Dans **Creem → Developers → Webhooks**, enregistrer l'URL HTTPS `https://clairepub-license-webhook.<votre-sous-domaine>.workers.dev` pour l'événement `checkout.completed`.
+3. **Livraison de la clé au client** :
    - *Option A (0 serveur d'envoi supplémentaire)* : utiliser le mécanisme de clés/fulfillment de Creem ou envoyer le `licenseKey` retourné par le Worker via l'API de fulfillment / e-mail transactionnel.
    - *Option B (envoi e-mail automatique 0 €)* : relayer `licenseKey` depuis le Worker vers **Resend Free** (3 000 e-mails/mois, 100/jour, sans CB) ou **Brevo Free** (300 e-mails/jour, UE/RGPD) à l'adresse `event.object.customer.email`.
 
@@ -217,7 +220,7 @@ Le Worker `src/worker/license-webhook.ts` vérifie la signature HMAC-SHA256 (`cr
    - Traiter toute demande de remboursement sous 14 jours via le tableau de bord Creem/Paddle.
    - Pour tout bug reproductible sur un EPUB réel (anonyme ou extrait XHTML minimal fourni par l'utilisateur) :
      1. Ouvrir Antigravity dans le projet (le script `/home/antigravity/env-setup.sh` et le skill `clairepub-ops` chargent automatiquement le contexte et les invariants).
-     2. Demander à Antigravity : *« Reproduis ce cas limite dans `tests/unit/corpus.test.ts`, applique un correctif déterministe minimal sans ajouter de dépendance runtime, puis vérifie `npm run typecheck && npm test && npm run build && npm run test:e2e`. »*
+     2. Demander à Antigravity : *« Reproduis ce cas limite dans `tests/unit/corpus.test.ts`, applique un correctif déterministe minimal sans ajouter de dépendance runtime, puis vérifie `npm run typecheck && npm test && npm run build && npm run check:prod && npm run test:e2e`. »*
      3. Vérifier que le budget poids reste respecté (atelier `< 95 KiB` gz, pages SEO `< 50 KiB` gz) puis exécuter `npx wrangler deploy`.
 
 ### 5.2 Mensuelle — 15 minutes
@@ -242,7 +245,7 @@ Si une table statique évolue : mettre à jour `src/metadata/onix-crosswalk.ts`,
   npx wrangler deployments list
   npx wrangler rollback
   ```
-- **Compromission suspectée de la clé privée Ed25519** :
-  1. Générer une nouvelle paire (`node scripts/keygen-license.mjs generate --out-private ./clairepub-ed25519-v2.key`).
-  2. Remplacer `ED25519_PRIVATE_KEY_PKCS8_B64` dans le Worker webhook (`wrangler secret put`).
-  3. Mettre à jour la clé publique dans `src/metadata/license.ts` (en conservant si nécessaire l'ancienne clé publique pour ne pas invalider les licences légitimes déjà émises, ou en réémettant les clés clients légitimes) puis redéployer.
+- **Rotation ou compromission suspectée de la clé privée Ed25519** :
+  1. Générer une nouvelle paire (`node scripts/keygen-license.mjs generate --out-private ~/clairepub-ed25519-v2.key --out-public /tmp/public-jwk-v2.json`).
+  2. Remplacer `ED25519_PRIVATE_KEY_PKCS8_B64` dans le Worker webhook (`npx wrangler secret put ED25519_PRIVATE_KEY_PKCS8_B64 --config wrangler.webhook.jsonc`).
+  3. Mettre à jour `DEFAULT_LICENSE_PUBLIC_KEY_JWK` dans `src/metadata/license.ts` et, pour une rotation sans coupure, conserver l'ancienne clé publique dans le tableau `TRUSTED_LICENSE_PUBLIC_KEYS` afin que les licences légitimes déjà émises restent valides hors-ligne (ou la retirer en cas de compromission avérée et réémettre les clés légitimes), puis reconstruire et redéployer.
