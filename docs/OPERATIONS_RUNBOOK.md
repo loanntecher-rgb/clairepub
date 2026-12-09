@@ -24,7 +24,7 @@ Toutes les vérifications techniques, en-têtes CSP (`public/_headers`), page `4
    npx wrangler deploy
    ```
 4. **Paiements Creem (0 € fixe) & Worker webhook (1 min)** : créer les produits Indie (39 €) & Studio (99 €), déployer `npx wrangler deploy --config wrangler.webhook.jsonc` et charger les secrets (`CREEM_WEBHOOK_SECRET`, `ED25519_PRIVATE_KEY_PKCS8_B64`, `CREEM_STUDIO_PRODUCT_ID`). Optionnel : définir `VITE_CHECKOUT_INDIE_URL` / `VITE_CHECKOUT_STUDIO_URL` au build et `CLAIREPUB_PROD_URL` dans les variables GitHub Actions pour `.github/workflows/uptime.yml`.
-5. **Aperçu HTTPS public déjà disponible à 0 €** : le workflow `.github/workflows/deploy-pages.yml` publie automatiquement un miroir interactif complet sur **GitHub Pages** (`https://loanntecher-rgb.github.io/clairepub/`), pratique pour partager un lien de démonstration aux éditeurs pilotes dès le Jour 0.
+5. **Aperçu HTTPS public prêt à publier à 0 € dès la création/push du dépôt GitHub** : le workflow `.github/workflows/deploy-pages.yml` publie automatiquement un miroir interactif complet sur **GitHub Pages** (`https://loanntecher-rgb.github.io/clairepub/`), pratique pour partager un lien de démonstration aux éditeurs pilotes dès le Jour 0.
 
 ---
 

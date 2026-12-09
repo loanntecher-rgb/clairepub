@@ -48,14 +48,46 @@ Commands:
 `);
 }
 
+const VALUE_FLAGS = new Set([
+  'out-private',
+  'out-public',
+  'private-key',
+  'public-key',
+  'tier',
+  'seats',
+  'id',
+  'holder',
+  'issued-at',
+  'key',
+]);
+
 function parseFlags(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token.startsWith('--')) {
+      const eqIdx = token.indexOf('=');
+      if (eqIdx !== -1) {
+        const name = token.slice(2, eqIdx);
+        const value = token.slice(eqIdx + 1);
+        if (VALUE_FLAGS.has(name) && value.length === 0) {
+          console.error(`Error: --${name} requires a non-empty value.`);
+          process.exit(1);
+        }
+        flags[name] = value;
+        continue;
+      }
+
       const name = token.slice(2);
       const next = argv[i + 1];
-      if (!next || next.startsWith('--')) {
+      if (VALUE_FLAGS.has(name)) {
+        if (next === undefined || next.length === 0 || next.startsWith('--')) {
+          console.error(`Error: --${name} requires a value.`);
+          process.exit(1);
+        }
+        flags[name] = next;
+        i += 1;
+      } else if (next === undefined || next.startsWith('--')) {
         flags[name] = 'true';
       } else {
         flags[name] = next;
@@ -129,6 +161,7 @@ function cmdGenerate(flags) {
 
   if (flags['out-private']) {
     fs.writeFileSync(flags['out-private'], `${privatePkcs8B64}\n`, { mode: 0o600 });
+    fs.chmodSync(flags['out-private'], 0o600);
     console.log(`Saved PKCS#8 private key (mode 0600) to: ${flags['out-private']}`);
   }
 
@@ -162,17 +195,30 @@ function cmdSign(flags) {
   }
 
   const defaultSeats = tier === 'studio' ? 5 : 1;
-  const seats = flags['seats'] ? Number.parseInt(flags['seats'], 10) : defaultSeats;
+  let seats = defaultSeats;
+  if (flags['seats'] !== undefined) {
+    if (!/^\d+$/.test(flags['seats'])) {
+      console.error('Error: --seats must be an integer between 1 and 10000.');
+      process.exit(1);
+    }
+    seats = Number.parseInt(flags['seats'], 10);
+  }
   if (!Number.isInteger(seats) || seats < 1 || seats > 10000) {
     console.error('Error: --seats must be an integer between 1 and 10000.');
     process.exit(1);
   }
 
-  const id = flags['id']?.trim() || `CLAIR-${Date.now()}`;
-  const issuedAt = flags['issued-at']?.trim() || new Date().toISOString();
+  const id = flags['id'] !== undefined ? flags['id'].trim() : `CLAIR-${Date.now()}`;
+  const issuedAt = flags['issued-at'] !== undefined ? flags['issued-at'].trim() : new Date().toISOString();
   const payload = { tier, seats, issuedAt, id };
-  if (flags['holder']?.trim()) {
+  if (flags['holder'] !== undefined) {
     payload.holder = flags['holder'].trim();
+  }
+
+  const schemaError = validateLicensePayload(payload);
+  if (schemaError) {
+    console.error(`Error: ${schemaError}`);
+    process.exit(1);
   }
 
   const cleanedPrivate = rawPrivate
@@ -239,9 +285,12 @@ function cmdVerify(flags) {
 
   let payload;
   try {
-    payload = JSON.parse(fromBase64Url(payloadB64Url).toString('utf8'));
+    const payloadJson = new TextDecoder('utf-8', { fatal: true }).decode(
+      fromBase64Url(payloadB64Url),
+    );
+    payload = JSON.parse(payloadJson);
   } catch {
-    console.error('MALFORMED PAYLOAD: invalid JSON.');
+    console.error('MALFORMED PAYLOAD: invalid UTF-8 or JSON.');
     process.exit(1);
   }
 

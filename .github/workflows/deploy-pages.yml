@@ -33,12 +33,22 @@ jobs:
         run: npm ci
 
       - name: Configure GitHub Pages
+        id: pages
         uses: actions/configure-pages@v5
 
       - name: Build with repository subpath base
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
+          if [ -n "${PAGES_BASE_PATH}" ]; then
+            export VITE_BASE_PATH="${PAGES_BASE_PATH%/}/"
+          elif [ -n "${PAGES_ORIGIN}" ]; then
+            export VITE_BASE_PATH="/"
+          else
+            export VITE_BASE_PATH="/${GITHUB_REPOSITORY#*/}/"
+          fi
+          echo "Building GitHub Pages with VITE_BASE_PATH=${VITE_BASE_PATH}"
           npm run build
           npm run check:prod
           touch dist/.nojekyll

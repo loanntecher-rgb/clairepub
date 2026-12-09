@@ -598,4 +598,132 @@ describe('license (offline Ed25519)', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('hardens keygen-license.mjs against missing flag values, chmod 0600 overwrite, invalid seats/dates/schema on sign, and invalid UTF-8 on verify', async () => {
+    const scriptPath = path.resolve(process.cwd(), 'scripts/keygen-license.mjs');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'clairepub-keygen-reg-'));
+
+    try {
+      // 1. Missing value after --out-private must fail non-zero and NEVER create ./true
+      const pubFile = path.join(tmpDir, 'pub.json');
+      const missingValRes = spawnSync(
+        process.execPath,
+        [scriptPath, 'generate', '--out-private', '--out-public', pubFile],
+        { cwd: tmpDir, encoding: 'utf8' },
+      );
+      expect(missingValRes.status).not.toBe(0);
+      expect(missingValRes.stderr).toContain('--out-private');
+      expect(fs.existsSync(path.join(tmpDir, 'true'))).toBe(false);
+      expect(fs.existsSync(pubFile)).toBe(false);
+
+      // 2. Overwriting an existing 0644 private key file tightens permissions to 0600
+      const privFile = path.join(tmpDir, 'existing-644.key');
+      fs.writeFileSync(privFile, 'old-content\n', { mode: 0o644 });
+      fs.chmodSync(privFile, 0o644);
+      expect(fs.statSync(privFile).mode & 0o777).toBe(0o644);
+
+      const overwriteRes = spawnSync(
+        process.execPath,
+        [scriptPath, 'generate', '--out-private', privFile, '--out-public', pubFile],
+        { cwd: tmpDir, encoding: 'utf8' },
+      );
+      expect(overwriteRes.status).toBe(0);
+      expect(fs.statSync(privFile).mode & 0o777).toBe(0o600);
+
+      // 3. sign rejects malformed --seats (5abc, 3.7), invalid --issued-at, and whitespace --id / --holder
+      const badSignCases: Array<{ args: string[]; label: string }> = [
+        { args: ['--tier', 'indie', '--seats', '5abc'], label: 'seats 5abc' },
+        { args: ['--tier', 'indie', '--seats', '3.7'], label: 'seats 3.7' },
+        { args: ['--tier', 'indie', '--issued-at', 'not-a-date'], label: 'invalid issued-at' },
+        { args: ['--tier', 'indie', '--id', '   '], label: 'whitespace id' },
+        { args: ['--tier', 'indie', '--holder', '   '], label: 'whitespace holder' },
+      ];
+      for (const testCase of badSignCases) {
+        const signRes = spawnSync(
+          process.execPath,
+          [scriptPath, 'sign', '--private-key', privFile, ...testCase.args],
+          { cwd: tmpDir, encoding: 'utf8' },
+        );
+        expect(signRes.status, `Expected non-zero exit for ${testCase.label}`).not.toBe(0);
+        expect(signRes.stdout.trim()).toBe('');
+      }
+
+      // 4. verify rejects validly signed payload containing invalid UTF-8 bytes (0xff 0xfe) — parity with verifyLicenseKey()
+      const generatedPubJwk = JSON.parse(fs.readFileSync(pubFile, 'utf8')) as JsonWebKey;
+      const privKeyObj = crypto.createPrivateKey({
+        key: Buffer.from(fs.readFileSync(privFile, 'utf8').trim(), 'base64'),
+        format: 'der',
+        type: 'pkcs8',
+      });
+      const invalidUtf8Payload = Buffer.concat([
+        Buffer.from('{"tier":"indie","seats":1,"issuedAt":"2026-12-09T10:00:00Z","id":"UTF8-1","holder":"', 'utf8'),
+        Buffer.from([0xff, 0xfe]),
+        Buffer.from('"}', 'utf8'),
+      ]);
+      const invalidUtf8B64 = toBase64Url(invalidUtf8Payload);
+      const validSigForInvalidUtf8 = crypto.sign(
+        null,
+        Buffer.from(invalidUtf8B64, 'utf8'),
+        privKeyObj,
+      );
+      const invalidUtf8Key = `CLAIR-${invalidUtf8B64}.${toBase64Url(validSigForInvalidUtf8)}`;
+
+      const cliUtf8Res = spawnSync(
+        process.execPath,
+        [scriptPath, 'verify', '--public-key', pubFile, '--key', invalidUtf8Key],
+        { cwd: tmpDir, encoding: 'utf8' },
+      );
+      expect(cliUtf8Res.status).not.toBe(0);
+      expect(cliUtf8Res.stderr).toContain('MALFORMED PAYLOAD');
+
+      const browserUtf8Res = await verifyLicenseKey(invalidUtf8Key, generatedPubJwk);
+      expect(browserUtf8Res.valid).toBe(false);
+      expect(browserUtf8Res.error).toBe('malformed-payload');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('maps NFD accented and plural French/English publisher names to studio while rejecting crediteur/prepublisher', async () => {
+    const { publicKeyJwk, privateKeyPkcs8B64 } = generateTestEd25519Keypair();
+    const webhookSecret = 'whsec_nfc_plural_secret';
+    const env = {
+      CREEM_WEBHOOK_SECRET: webhookSecret,
+      ED25519_PRIVATE_KEY_PKCS8_B64: privateKeyPkcs8B64,
+    };
+
+    const cases: Array<{ name: string; expectedTier: 'studio' | 'indie' }> = [
+      { name: 'E\u0301diteur indépendant', expectedTier: 'studio' }, // NFD decomposed É
+      { name: 'ClairEPUB Éditeurs', expectedTier: 'studio' }, // plural Éditeurs
+      { name: 'ClairEPUB Publishers', expectedTier: 'studio' }, // plural Publishers
+      { name: 'ClairEPUB Studios', expectedTier: 'studio' }, // plural Studios
+      { name: 'Licence créditeur', expectedTier: 'indie' },
+      { name: 'Licence crediteur', expectedTier: 'indie' },
+      { name: 'Licence prepublisher', expectedTier: 'indie' },
+    ];
+
+    for (const c of cases) {
+      const body = JSON.stringify({
+        id: 'evt_name_test',
+        eventType: 'checkout.completed',
+        object: {
+          order: { id: 'ord_name_test' },
+          product: { name: c.name },
+        },
+      });
+      const res = await handleCreemWebhook(
+        new Request('https://worker.example/webhook', {
+          method: 'POST',
+          headers: { 'creem-signature': signHmacHex(body, webhookSecret) },
+          body,
+        }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      const json = (await res.json()) as { licenseKey: string; payload: LicensePayload };
+      expect(json.payload.tier, `Product "${c.name}"`).toBe(c.expectedTier);
+      expect(json.payload.seats, `Product "${c.name}"`).toBe(c.expectedTier === 'studio' ? 5 : 1);
+      expect((await verifyLicenseKey(json.licenseKey, publicKeyJwk)).valid).toBe(true);
+    }
+  });
 });

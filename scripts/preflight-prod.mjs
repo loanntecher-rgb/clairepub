@@ -208,10 +208,19 @@ if (!fs.existsSync(DIST_DIR)) {
       'no-cache',
     ];
     const missingDirectives = mandatorySnippets.filter((s) => !headersText.includes(s));
-    if (missingDirectives.length === 0) {
-      pass('dist/_headers includes strict CSP (with img-src blob:), security headers, and cache rules.');
+    const forbiddenHeaderSnippets = ["'unsafe-inline'", "'unsafe-eval'"];
+    const forbiddenFound = forbiddenHeaderSnippets.filter((s) =>
+      headersText.toLowerCase().includes(s),
+    );
+    if (missingDirectives.length === 0 && forbiddenFound.length === 0) {
+      pass('dist/_headers includes strict CSP (with img-src blob:, no unsafe-inline/unsafe-eval), security headers, and cache rules.');
     } else {
-      fail(`dist/_headers missing mandatory directive(s): ${missingDirectives.join(', ')}`);
+      if (missingDirectives.length > 0) {
+        fail(`dist/_headers missing mandatory directive(s): ${missingDirectives.join(', ')}`);
+      }
+      if (forbiddenFound.length > 0) {
+        fail(`dist/_headers contains forbidden CSP directive(s): ${forbiddenFound.join(', ')}`);
+      }
     }
   }
 
@@ -251,7 +260,7 @@ if (!fs.existsSync(DIST_DIR)) {
     }
   }
 
-  // 3c. Total dist/ gzip budget + zero forbidden CDNs/trackers/inline scripts
+  // 3c. Total dist/ gzip budget + zero forbidden CDNs/trackers/inline scripts/styles
   const allDistFiles = walkFiles(DIST_DIR);
   let totalGz = 0;
   const forbiddenPatterns = [
@@ -281,6 +290,10 @@ if (!fs.existsSync(DIST_DIR)) {
         fail(`Inline <script> tag detected in dist/${rel} (violates strict CSP script-src 'self').`);
         hygieneOk = false;
       }
+      if (/<style\b/i.test(html)) {
+        fail(`Inline <style> tag detected in dist/${rel} (violates strict CSP style-src 'self').`);
+        hygieneOk = false;
+      }
     }
   }
 
@@ -296,7 +309,7 @@ if (!fs.existsSync(DIST_DIR)) {
     pass(`Gzip budgets verified (total ${totalKiB} KiB / ${TOTAL_DIST_LIMIT_KIB} KiB).`);
   }
   if (hygieneOk) {
-    pass('Zero forbidden CDNs, trackers, webfonts, or inline <script> tags in dist/.');
+    pass('Zero forbidden CDNs, trackers, webfonts, inline <script>, or inline <style> tags in dist/.');
   }
 }
 

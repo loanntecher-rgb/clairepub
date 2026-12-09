@@ -51,7 +51,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
 
 const MAX_WEBHOOK_BODY_BYTES = 256 * 1024;
 const STUDIO_NAME_RE =
-  /(?:^|[^\p{L}\p{N}])(?:studio|[eé]diteur|publisher)(?:$|[^\p{L}\p{N}])/iu;
+  /(?:^|[^\p{L}\p{N}])(?:studios?|[eé]diteurs?|publishers?)(?:$|[^\p{L}\p{N}])/iu;
 
 function base64ToArrayBuffer(b64: string): ArrayBuffer {
   const cleaned = b64
@@ -189,7 +189,7 @@ function resolveLicensePayload(
     (typeof env.CREEM_STUDIO_PRODUCT_ID === 'string' &&
       env.CREEM_STUDIO_PRODUCT_ID.length > 0 &&
       productId === env.CREEM_STUDIO_PRODUCT_ID) ||
-    (productName !== undefined && STUDIO_NAME_RE.test(productName));
+    (productName !== undefined && STUDIO_NAME_RE.test(productName.normalize('NFC')));
 
   const tier: LicensePayload['tier'] = isStudio ? 'studio' : 'indie';
   const explicitSeats = meta['seats'];
