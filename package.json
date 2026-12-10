@@ -23,7 +23,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.50.1",
-    "@types/node": "^22.10.5",
+    "@types/node": "^26.6.11",
     "jsdom": "^25.0.1",
     "typescript": "^5.7.3",
     "vite": "^6.0.7",
